@@ -231,8 +231,8 @@
    "url": "https://kapk.paleogenomics.eu/clock/Clock-models.zip",
    "description": "BEAST2 input for the four models, the alignment, the tree, the estimates and a table that links the sequence labels to the short names. Includes a README.",
    "format": "zip",
-   "bytes": 15709270,
-   "sha256": "6c822b7884c8a923aca39b828963335fda9b74e448d4ef0eb8efafcdc5cb2f98"
+   "bytes": 15709265,
+   "sha256": "a1a4f3433d0c8f37bdfff52ecabe325e365367b80fb3fa50adc255c6e0e8ba22"
   },
   {
    "title": "bin_32 genome",
