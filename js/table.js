@@ -1,7 +1,7 @@
 // ========== TABLE RENDERING ==========
-import { state, domainColors } from './state.js?v=83';
-import { n, fmt, pct, cleanName, getStatus } from './utils.js?v=83';
-import { renderSunburst, updateLegend } from './sunburst.js?v=83';
+import { state, domainColors } from './state.js?v=116';
+import { n, fmt, pct, cleanName, getStatus } from './utils.js?v=116';
+import { renderSunburst, updateLegend } from './sunburst.js?v=116';
 
 export function renderSampleList(samples) {
     const container = document.getElementById('sample-list');
@@ -49,7 +49,7 @@ export function renderSampleList(samples) {
     // Sample item click handler (select as current sample)
     container.querySelectorAll('.sample-item-content').forEach(content => {
         content.addEventListener('click', async () => {
-            const { selectSample } = await import('./actions.js?v=83');
+            const { selectSample } = await import('./actions.js?v=116');
             const sample = content.closest('.sample-item').dataset.sample;
             selectSample(sample);
         });
@@ -93,7 +93,7 @@ export function renderTable() {
     tbody.innerHTML = state.filteredData.map(d => {
         const status = getStatus(d);
         const isSelected = state.selectedRef === d.id;
-        const isComparing = state.compareList.includes(d.id);
+        const isComparing = state.compareList.some(r => r.id === d.id);
 
         return `
             <tr data-id="${d.id}" class="${isSelected ? 'selected' : ''}">
@@ -111,7 +111,7 @@ export function renderTable() {
                 <td class="cell-number">${n(d.significance).toFixed(1)}</td>
                 <td class="cell-number">${fmt(d.n_reads)}</td>
                 <td class="cell-number">${fmt(d.n_alns)}</td>
-                <td><span class="status-badge ${status}">${status}</span></td>
+                <td><span class="status-badge ${status}">${status === 'damaged' ? 'Damaged' : 'Not damaged'}</span></td>
             </tr>
         `;
     }).join('');
@@ -119,9 +119,9 @@ export function renderTable() {
     // Row click handlers
     tbody.querySelectorAll('tr').forEach(row => {
         row.addEventListener('click', async (e) => {
-            const { selectReference, toggleCompare } = await import('./actions.js?v=83');
+            const { selectReference, toggleCompare } = await import('./actions.js?v=116');
             if (e.target.closest('.compare-checkbox')) {
-                toggleCompare(Number(row.dataset.id));
+                toggleCompare(state.filteredData.find(d => d.id === Number(row.dataset.id)));
             } else {
                 selectReference(Number(row.dataset.id));
             }
@@ -183,7 +183,7 @@ function showContextMenu(x, y, data) {
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M12 5v14M5 12h14"/>
             </svg>
-            Add to Comparison
+            ${state.compareList.some(r => r.id === data.id) ? 'Remove from' : 'Add to'} Compare Taxa
         </div>
         <div class="context-menu-item" data-action="view-details">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -214,17 +214,14 @@ function showContextMenu(x, y, data) {
             const taxon = item.dataset.taxon;
 
             if (action === 'track-species' || action === 'track-genus' || action === 'track-family') {
-                const { trackTaxonAcrossSamples } = await import('./compare.js?v=84');
+                const { trackTaxonAcrossSamples } = await import('./compare.js?v=116');
                 const level = action.replace('track-', '');
                 trackTaxonAcrossSamples(taxon, level);
             } else if (action === 'add-compare') {
-                const { addToBasket } = await import('./compare.js?v=84');
-                // Note: addToBasket is on window, but we can also use direct import
-                if (window.addToBasket) {
-                    window.addToBasket(data.id, state.currentSample);
-                }
+                const { toggleCompare } = await import('./actions.js?v=116');
+                toggleCompare(data);
             } else if (action === 'view-details') {
-                const { selectReference } = await import('./actions.js?v=83');
+                const { selectReference } = await import('./actions.js?v=116');
                 selectReference(data.id);
             }
 

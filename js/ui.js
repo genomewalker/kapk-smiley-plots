@@ -1,7 +1,7 @@
 // ========== UI EVENT LISTENERS ==========
-import { state } from './state.js?v=83';
-import { applyFilters, exportData } from './data.js?v=83';
-import { cleanName, getStatus, pct, fmt, convertResults } from './utils.js?v=83';
+import { state } from './state.js?v=116';
+import { applyFilters, exportData } from './data.js?v=116';
+import { cleanName, getStatus, pct, fmt, convertResults } from './utils.js?v=116';
 
 function escapeHtml(str) {
     if (!str) return '';
@@ -46,7 +46,7 @@ async function performCrossSampleSearch(query) {
                 COUNT(DISTINCT sample) as sample_count,
                 MAX(damage) as max_damage,
                 SUM(n_reads) as total_reads,
-                SUM(CASE WHEN damage >= 0.11 AND significance >= 2 AND n_reads >= 100 THEN 1 ELSE 0 END) as damaged_count
+                SUM(CASE WHEN damage >= 0.11 AND significance >= 2 AND n_reads >= 134 THEN 1 ELSE 0 END) as damaged_count
             FROM meta
             WHERE (domain = 'd__Bacteria' OR domain = 'd__Archaea')
               AND (
@@ -132,7 +132,7 @@ window.searchSelectTaxon = function(taxonName, level) {
         .replace(/&amp;/g, '&');
 
     // Open tracking modal for this taxon
-    import('./compare.js?v=84').then(({ trackTaxonAcrossSamples }) => {
+    import('./compare.js?v=116').then(({ trackTaxonAcrossSamples }) => {
         trackTaxonAcrossSamples(unescaped, level);
     });
 };
@@ -143,7 +143,7 @@ export function openTaxonomyOverlay() {
 }
 
 export function closeTaxonomyOverlay() {
-    document.getElementById('taxonomy-overlay').classList.remove('open');
+    document.getElementById('taxonomy-overlay')?.classList.remove('open');
 }
 
 // Open/close detail panel
@@ -310,16 +310,6 @@ export function setupEventListeners() {
 
     // Export
     document.getElementById('export-btn').addEventListener('click', exportData);
-
-    // Compare button (basket comparison)
-    const compareBtn = document.getElementById('compare-btn');
-    if (compareBtn) {
-        compareBtn.addEventListener('click', () => {
-            import('./compare.js?v=84').then(({ openComparePanel }) => {
-                openComparePanel();
-            });
-        });
-    }
 
     // Mobile menu toggle
     const mobileMenuBtn = document.getElementById('mobile-menu-btn');

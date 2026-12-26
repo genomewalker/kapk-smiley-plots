@@ -1,0 +1,34 @@
+@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap');
+:root{--ink:#131c1b;--muted:#465550;--soft:#59645f;--paper:#f3f5f1;--rule:#c4cbc2;--sea:#0b6b63;--mono:'IBM Plex Mono',monospace;--display:'Bricolage Grotesque','IBM Plex Sans',sans-serif}
+*{box-sizing:border-box}
+body{margin:auto;max-width:760px;padding:0 24px;color:var(--ink);background:var(--paper);font:16px/1.55 'IBM Plex Sans',system-ui,sans-serif}
+body.wide{max-width:1312px}
+h1,h2,h3,.brand{font-family:var(--display);line-height:1.24;font-weight:600;letter-spacing:-.02em}
+h1{font-size:clamp(28px,3vw,34px);margin:32px 0 10px}
+h2{font-size:24px;margin:12px 0}
+h3{font-size:18px;margin:0 0 14px}
+p{margin:0 0 1em;color:var(--muted)}
+a,button,summary{color:var(--sea);text-underline-offset:3px;cursor:pointer}
+a:hover,button:hover,summary:hover{color:var(--ink)}
+button,input,select{font:inherit;color:inherit}
+input,select{border:1px solid var(--rule);border-radius:4px;padding:4px 8px;background:#fbfcfa;max-width:100%}
+button{border:none;background:none;padding:0}
+:focus-visible{outline:2px solid #136a93;outline-offset:3px}
+header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{min-height:67px;border-bottom:1px solid var(--rule);padding:16px 0}
+header a,.jump a,footer a{text-decoration:none;color:var(--muted);font-size:14px}
+header a:hover,.jump a:hover,footer a:hover{text-decoration:underline}
+.brand{font-size:18px;display:inline-flex;align-items:center;gap:10px;color:var(--ink)}
+.brand:before{content:'';display:block;width:12px;height:24px;border:1px solid #637974;border-radius:2px;background:linear-gradient(#d2e4e6 19%,#28453e 19% 34%,#9fbebd 34% 64%,#294c49 64% 77%,#d0ceb1 77%)}
+nav,.links{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+nav a[aria-current]{color:var(--sea);font-weight:600}
+footer{border-top:1px solid var(--rule);margin-top:42px;padding:18px 0 36px}
+small,.small,.links,.small p,footer{font-size:14px;color:var(--soft)}
+.kicker{font-weight:600;font-size:14px;color:var(--soft)}
+.home h2{font-size:21px;margin:0 0 10px}
+.home section{margin-top:44px}
+.home article{border-top:1px solid var(--rule);padding:14px 0 0}
+.home article a{font-family:var(--display);font-size:18px;font-weight:600}
+.home article p{margin-top:4px}
+.home .authors{margin-top:20px}
+@media(max-width:620px){body{padding:0 16px}nav{gap:14px}header{gap:10px}.brand{font-size:17px}}

@@ -13,7 +13,7 @@ export function getStatus(d) {
     const sig = Number(d.significance) || 0;
     const dmg = Number(d.damage) || 0;
     const reads = Number(d.n_reads) || 0;
-    if (dmg >= 0.11 && sig >= 2 && reads >= 100) return 'damaged';
+    if (dmg >= 0.11 && sig >= 2 && reads >= 134) return 'damaged';
     return 'non-damaged';
 }
 

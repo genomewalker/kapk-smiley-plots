@@ -1,1109 +1,144 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MAGs — Kap København</title>
-    <meta name="description" content="Metagenome-assembled genomes from the Kap København sample 119_50 — AMBER binning">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Source+Sans+3:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../styles.css?v=86">
-    <script src="https://d3js.org/d3.v7.min.js"></script>
-    <style>
-html, body { height:auto; overflow:auto; background:var(--bg-deep); }
-
-/* ─── Page header ─── */
-.page-header { padding:var(--space-md) var(--space-xl); border-bottom:1px solid var(--border-subtle); display:flex; align-items:center; gap:var(--space-lg); background:var(--bg-base); position:sticky; top:0; z-index:10; }
-.back-link { display:flex; align-items:center; gap:var(--space-sm); color:var(--text-tertiary); text-decoration:none; font-size:0.875rem; transition:color var(--transition-fast); }
-.back-link:hover { color:var(--text-primary); }
-.back-link svg { width:16px; height:16px; }
-.page-header-content { flex:1; }
-.page-header-title { font-size:1rem; font-weight:600; color:var(--text-primary); }
-.page-header-sub { font-size:0.8rem; color:var(--text-tertiary); margin-top:1px; }
-.page-main { max-width:1200px; margin:0 auto; padding:var(--space-2xl) var(--space-xl); }
-
-/* ─── Summary strip ─── */
-.summary-strip { display:flex; align-items:stretch; background:var(--bg-base); border:1px solid var(--border-subtle); border-radius:var(--radius-lg); overflow:hidden; margin-bottom:var(--space-2xl); }
-.summary-stat { padding:var(--space-lg) var(--space-xl); border-right:1px solid var(--border-subtle); display:flex; flex-direction:column; justify-content:center; flex-shrink:0; }
-.summary-stat.dl-stat { border-right:none; flex:1; align-items:flex-end; justify-content:center; }
-.stat-value { font-size:1.6rem; font-weight:700; color:var(--text-primary); line-height:1; font-family:var(--font-mono); }
-.stat-value.accent { color:var(--accent-secondary); }
-.stat-label { font-size:0.72rem; color:var(--text-tertiary); text-transform:uppercase; letter-spacing:0.05em; margin-top:5px; white-space:nowrap; }
-.dl-all-btn { display:inline-flex; align-items:center; gap:var(--space-sm); padding:var(--space-sm) var(--space-md); background:var(--bg-raised); border:1px solid var(--border-default); border-radius:var(--radius-md); color:var(--text-secondary); text-decoration:none; font-size:0.82rem; font-weight:500; transition:all var(--transition-fast); white-space:nowrap; }
-.dl-all-btn:hover { background:var(--bg-elevated); border-color:var(--accent-primary); color:var(--text-primary); }
-.dl-all-btn svg { width:14px; height:14px; }
-
-/* ─── Section title ─── */
-.section-title { font-size:0.75rem; font-weight:700; color:var(--text-tertiary); text-transform:uppercase; letter-spacing:0.08em; margin-bottom:var(--space-md); }
-
-/* ─── Focal MAG card ─── */
-.focal-section { margin-bottom:var(--space-2xl); }
-.focal-card { background:var(--bg-base); border:1px solid var(--border-subtle); border-radius:var(--radius-lg); overflow:hidden; margin-bottom:var(--space-lg); }
-.focal-header { padding:var(--space-xl); display:flex; align-items:flex-start; gap:var(--space-xl); border-bottom:1px solid var(--border-subtle); }
-.focal-domain-badge { flex-shrink:0; width:52px; height:52px; border-radius:var(--radius-md); display:flex; flex-direction:column; align-items:center; justify-content:center; font-family:var(--font-mono); font-weight:700; font-size:0.95rem; }
-.focal-domain-badge.archaea { background:rgba(147,51,234,0.1); border:1px solid rgba(147,51,234,0.2); color:var(--damage-model); }
-.focal-domain-badge.bacteria { background:rgba(74,142,212,0.1); border:1px solid rgba(74,142,212,0.2); color:var(--damage-3prime); }
-.focal-domain-label { font-size:0.52rem; font-weight:700; letter-spacing:0.07em; text-transform:uppercase; margin-top:2px; }
-.focal-info { flex:1; }
-.focal-bin-id { font-family:var(--font-mono); font-size:0.8rem; color:var(--text-tertiary); margin-bottom:3px; }
-.focal-organism { font-size:1.4rem; font-weight:700; color:var(--text-primary); line-height:1.2; margin-bottom:var(--space-sm); }
-.focal-taxonomy { font-size:0.82rem; color:var(--text-secondary); font-style:italic; margin-bottom:var(--space-sm); }
-.focal-stasis-badge { display:inline-flex; align-items:center; gap:6px; background:rgba(45,150,89,0.1); border:1px solid rgba(45,150,89,0.25); color:var(--status-damaged); font-size:0.78rem; font-weight:600; padding:4px 10px; border-radius:99px; }
-.focal-stats-row { display:grid; grid-template-columns:repeat(6,1fr); }
-.focal-stat { padding:var(--space-md) var(--space-lg); border-right:1px solid var(--border-subtle); }
-.focal-stat:last-child { border-right:none; }
-.focal-stat-label { font-size:0.68rem; color:var(--text-tertiary); text-transform:uppercase; letter-spacing:0.05em; margin-bottom:3px; }
-.focal-stat-value { font-family:var(--font-mono); font-size:1rem; font-weight:600; color:var(--text-primary); }
-.focal-stat-unit { font-size:0.72rem; color:var(--text-tertiary); font-weight:400; }
-
-/* ─── Genome versions ─── */
-.genome-versions { display:grid; grid-template-columns:repeat(3,1fr); gap:var(--space-md); margin-bottom:var(--space-lg); }
-.genome-version-card { background:var(--bg-base); border:1px solid var(--border-subtle); border-radius:var(--radius-lg); padding:var(--space-lg); display:flex; flex-direction:column; }
-.genome-version-card.anc { border-color:var(--accent-primary); background:rgba(201,145,90,0.03); }
-.gv-tag { font-family:var(--font-mono); font-size:0.68rem; font-weight:700; color:var(--text-tertiary); text-transform:uppercase; letter-spacing:0.08em; margin-bottom:var(--space-xs); }
-.genome-version-card.anc .gv-tag { color:var(--accent-secondary); }
-.gv-name { font-size:0.95rem; font-weight:600; color:var(--text-primary); margin-bottom:var(--space-sm); }
-.gv-desc { font-size:0.8rem; color:var(--text-secondary); line-height:1.5; margin-bottom:var(--space-md); flex:1; }
-.gv-meta { font-size:0.72rem; color:var(--text-tertiary); font-family:var(--font-mono); margin-bottom:var(--space-md); }
-.gv-download { display:inline-flex; align-items:center; gap:var(--space-sm); padding:var(--space-sm) var(--space-md); background:var(--bg-raised); border:1px solid var(--border-default); border-radius:var(--radius-md); color:var(--text-primary); text-decoration:none; font-size:0.8rem; font-weight:500; transition:all var(--transition-fast); width:100%; justify-content:center; }
-.gv-download:hover { background:var(--bg-elevated); border-color:var(--accent-primary); }
-.genome-version-card.anc .gv-download { background:rgba(201,145,90,0.1); border-color:var(--accent-primary); }
-.gv-download svg { width:14px; height:14px; color:var(--text-tertiary); }
-
-/* ─── Stasis callout ─── */
-.stasis-callout { background:rgba(45,150,89,0.05); border:1px solid rgba(45,150,89,0.18); border-radius:var(--radius-lg); padding:var(--space-lg); margin-bottom:var(--space-lg); }
-.stasis-callout-title { font-size:0.82rem; font-weight:700; color:var(--status-damaged); margin-bottom:var(--space-sm); display:flex; align-items:center; gap:var(--space-sm); }
-.stasis-callout-body { font-size:0.875rem; color:var(--text-secondary); line-height:1.6; }
-
-/* ─── Figure panels ─── */
-.full-panel { background:var(--bg-base); border:1px solid var(--border-subtle); border-radius:var(--radius-lg); overflow:hidden; margin-bottom:var(--space-lg); }
-.panel-header { padding:var(--space-md) var(--space-lg); border-bottom:1px solid var(--border-subtle); display:flex; align-items:center; justify-content:space-between; }
-.panel-title { font-size:0.85rem; font-weight:600; color:var(--text-primary); }
-.panel-subtitle { font-size:0.72rem; color:var(--text-tertiary); }
-.panel-body { padding:var(--space-lg); }
-.fig-grid { display:grid; grid-template-columns:1fr 1fr 1.2fr; border-top:1px solid var(--border-subtle); }
-.fig-panel { padding:var(--space-lg); }
-.fig-panel:not(:last-child) { border-right:1px solid var(--border-subtle); }
-.fig-label { font-size:0.68rem; font-weight:700; color:var(--text-tertiary); text-transform:uppercase; letter-spacing:0.08em; margin-bottom:var(--space-sm); display:flex; align-items:center; justify-content:space-between; }
-
-/* ─── Panels grid ─── */
-.panels-grid { display:grid; grid-template-columns:1fr 1fr; gap:var(--space-lg); margin-bottom:var(--space-lg); }
-.panel { background:var(--bg-base); border:1px solid var(--border-subtle); border-radius:var(--radius-lg); overflow:hidden; }
-
-/* ─── SNP table ─── */
-.snp-table { width:100%; border-collapse:collapse; font-size:0.82rem; }
-.snp-table th { text-align:left; font-size:0.68rem; font-weight:700; color:var(--text-tertiary); text-transform:uppercase; letter-spacing:0.06em; padding:var(--space-xs) var(--space-sm); border-bottom:1px solid var(--border-subtle); }
-.snp-table td { padding:var(--space-xs) var(--space-sm); border-bottom:1px solid var(--border-subtle); color:var(--text-primary); font-family:var(--font-mono); font-size:0.8rem; vertical-align:middle; }
-.snp-table tr:last-child td { border-bottom:none; }
-.snp-table .highlight-row td { color:var(--status-damaged); font-weight:600; }
-.snp-pct-bar { display:flex; align-items:center; gap:6px; }
-.snp-mini-track { width:60px; height:5px; background:var(--bg-elevated); border-radius:99px; overflow:hidden; }
-.snp-mini-fill { height:100%; background:var(--damage-5prime); border-radius:99px; }
-
-/* ─── FastANI ─── */
-.ani-chart { width:100%; }
-.ani-row { display:flex; align-items:center; gap:var(--space-sm); margin-bottom:var(--space-sm); }
-.ani-row:last-child { margin-bottom:0; }
-.ani-label { font-family:var(--font-mono); font-size:0.72rem; color:var(--text-secondary); width:130px; flex-shrink:0; text-align:right; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.ani-bar-track { flex:1; height:20px; background:var(--bg-raised); border-radius:var(--radius-sm); overflow:hidden; }
-.ani-bar-fill { height:100%; border-radius:var(--radius-sm); transition:width 0.6s ease; }
-.ani-bar-fill.top { background:linear-gradient(90deg,var(--accent-primary),var(--accent-secondary)); }
-.ani-bar-fill.mid { background:var(--bg-elevated); }
-.ani-value { font-family:var(--font-mono); font-size:0.72rem; color:var(--text-secondary); width:52px; flex-shrink:0; text-align:right; }
-.ani-value.top { color:var(--accent-secondary); font-weight:600; }
-
-/* ─── Legend ─── */
-.legend { display:flex; gap:var(--space-lg); flex-wrap:wrap; margin-top:var(--space-sm); }
-.legend-item { display:flex; align-items:center; gap:6px; font-size:0.72rem; color:var(--text-secondary); }
-.legend-dot { width:10px; height:10px; border-radius:50%; flex-shrink:0; }
-
-/* ─── Tree ─── */
-.tree-container { width:100%; position:relative; }
-#snp-tree svg { display:block; width:100%; }
-.tree-link { fill:none; stroke:var(--border-default); stroke-width:1.5px; }
-
-/* ─── Tabs ─── */
-.tab-bar { display:flex; border-bottom:1px solid var(--border-subtle); padding:0 var(--space-lg); }
-.tab { padding:var(--space-md) var(--space-lg); font-size:0.85rem; font-weight:500; color:var(--text-tertiary); cursor:pointer; border-bottom:2px solid transparent; margin-bottom:-1px; transition:all var(--transition-fast); }
-.tab:hover { color:var(--text-primary); }
-.tab.active { color:var(--accent-secondary); border-bottom-color:var(--accent-primary); }
-.tab-content { display:none; padding:var(--space-lg); }
-.tab-content.active { display:block; }
-
-/* ─── MAGs table ─── */
-.table-wrapper { background:var(--bg-base); border:1px solid var(--border-subtle); border-radius:var(--radius-lg); overflow:hidden; margin-bottom:var(--space-2xl); }
-.table-controls { padding:var(--space-md) var(--space-lg); border-bottom:1px solid var(--border-subtle); display:flex; gap:var(--space-md); align-items:center; flex-wrap:wrap; background:var(--bg-raised); }
-.search-input { flex:1; min-width:200px; padding:var(--space-sm) var(--space-md); border:1px solid var(--border-default); border-radius:var(--radius-md); background:var(--bg-base); color:var(--text-primary); font-family:var(--font-sans); font-size:0.875rem; outline:none; }
-.search-input:focus { border-color:var(--accent-primary); }
-.filter-select { padding:var(--space-sm) var(--space-md); border:1px solid var(--border-default); border-radius:var(--radius-md); background:var(--bg-base); color:var(--text-primary); font-family:var(--font-sans); font-size:0.875rem; outline:none; cursor:pointer; }
-.table-count { font-size:0.78rem; color:var(--text-tertiary); font-family:var(--font-mono); margin-left:auto; }
-.mags-table { width:100%; border-collapse:collapse; font-size:0.875rem; }
-.mags-table th { background:var(--bg-raised); padding:9px 14px; text-align:left; font-size:0.68rem; font-weight:700; color:var(--text-tertiary); text-transform:uppercase; letter-spacing:0.07em; border-bottom:1px solid var(--border-default); white-space:nowrap; cursor:pointer; user-select:none; }
-.mags-table th:hover { color:var(--text-secondary); }
-.mags-table th.sorted { color:var(--accent-secondary); }
-.sort-icon { margin-left:4px; opacity:0.4; font-size:0.7rem; }
-.mags-table th.sorted .sort-icon { opacity:1; }
-.mags-table td { padding:10px 14px; border-bottom:1px solid var(--border-subtle); color:var(--text-primary); vertical-align:middle; }
-.mags-table tr:last-child td { border-bottom:none; }
-.mags-table tr:hover td { background:var(--bg-raised); }
-.mags-table tr.focal td { background:rgba(201,145,90,0.05); }
-.mags-table tr.focal:hover td { background:rgba(201,145,90,0.09); }
-
-/* Bin cell */
-.bin-cell { display:flex; flex-direction:column; gap:3px; }
-.bin-name { font-family:var(--font-mono); font-weight:600; font-size:0.85rem; color:var(--text-primary); }
-.bin-link { text-decoration:none; color:var(--accent-secondary); }
-.bin-link:hover { text-decoration:underline; }
-.bin-badges { display:flex; gap:4px; align-items:center; }
-
-/* Quality badges — solid fills like DAMAGED in explorer */
-.badge-hq { font-size:0.63rem; font-weight:700; background:var(--status-damaged); color:#fff; padding:1px 6px; border-radius:3px; letter-spacing:0.03em; }
-.badge-mq { font-size:0.63rem; font-weight:700; background:var(--accent-secondary); color:#fff; padding:1px 6px; border-radius:3px; letter-spacing:0.03em; }
-
-/* Domain badges */
-.badge-archaea { font-size:0.63rem; font-weight:700; color:var(--damage-model); background:rgba(147,51,234,0.1); border:1px solid rgba(147,51,234,0.2); padding:1px 5px; border-radius:3px; }
-.badge-bacteria { font-size:0.63rem; font-weight:700; color:var(--damage-3prime); background:rgba(74,142,212,0.1); border:1px solid rgba(74,142,212,0.2); padding:1px 5px; border-radius:3px; }
-
-/* Taxonomy */
-.taxonomy-cell { max-width:240px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:0.82rem; color:var(--text-secondary); }
-
-/* Completeness bar */
-.compl-cell { display:flex; align-items:center; gap:var(--space-sm); }
-.bar-track { flex:1; height:7px; background:var(--bg-elevated); border-radius:99px; overflow:hidden; min-width:50px; }
-.bar-fill { height:100%; border-radius:99px; }
-.bar-fill.hi { background:var(--status-damaged); }
-.bar-fill.lo { background:var(--accent-primary); }
-.bar-value { font-family:var(--font-mono); font-size:0.78rem; color:var(--text-secondary); white-space:nowrap; min-width:40px; text-align:right; }
-
-/* Contamination */
-.contam-value { font-family:var(--font-mono); font-size:0.82rem; }
-.contam-low { color:var(--patina-green); }
-.contam-mid { color:var(--accent-secondary); }
-.contam-high { color:var(--damage-5prime); }
-
-/* Size + N50 combined */
-.size-cell { line-height:1.3; }
-.size-main { font-family:var(--font-mono); font-size:0.82rem; color:var(--text-primary); }
-.size-sub { font-family:var(--font-mono); font-size:0.7rem; color:var(--text-tertiary); }
-
-/* GUNC — plain checkmark/cross */
-.gunc-pass { color:var(--status-damaged); font-weight:700; font-size:0.9rem; }
-.gunc-fail { color:var(--damage-5prime); font-weight:700; font-size:0.9rem; }
-
-/* STATUS badge — solid ANCIENT like DAMAGED in explorer */
-.badge-ancient { display:inline-flex; align-items:center; justify-content:center; background:#8B1A1A; color:#fff; font-size:0.66rem; font-weight:700; padding:3px 8px; border-radius:3px; letter-spacing:0.04em; text-transform:uppercase; white-space:nowrap; }
-.badge-modern-text { color:var(--text-tertiary); font-size:0.72rem; }
-
-/* Download button */
-.download-btn { display:inline-flex; align-items:center; gap:4px; padding:4px 10px; background:var(--bg-raised); border:1px solid var(--border-default); border-radius:var(--radius-sm); color:var(--text-secondary); text-decoration:none; font-size:0.72rem; font-family:var(--font-mono); transition:all var(--transition-fast); white-space:nowrap; }
-.download-btn:hover { background:var(--bg-elevated); border-color:var(--accent-primary); color:var(--text-primary); }
-.download-btn svg { width:11px; height:11px; }
-
-/* Responsive */
-@media (max-width:900px) {
-    .summary-strip { flex-wrap:wrap; }
-    .genome-versions { grid-template-columns:1fr; }
-    .panels-grid { grid-template-columns:1fr; }
-    .focal-stats-row { grid-template-columns:repeat(3,1fr); }
-    .focal-header { flex-direction:column; }
-    .fig-grid { grid-template-columns:1fr; }
-}
-@media (max-width:600px) {
-    .page-main { padding:var(--space-lg); }
-    .focal-stats-row { grid-template-columns:repeat(2,1fr); }
-}
-    </style>
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Genomes | Kap København</title>
+<meta name="description" content="Two Methanoflorens genomes from Kap København compared with 19 modern relatives, down to single amino acids, and a catalogue of 185 bins.">
+<link rel="alternate" type="text/plain" href="../llms.txt" title="Guide to the data for AI agents"><link rel="alternate" type="application/json" href="../catalog.json" title="Data files and column definitions">
+<link rel="stylesheet" href="../site.css"><link rel="stylesheet" href="figure.css">
+<script defer src="catalogue.js"></script><script defer src="damage.js"></script><script defer src="genes.js"></script><script defer src="figure.js"></script>
 </head>
-<body>
-    <header class="page-header">
-        <a href="../" class="back-link">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
-            Back
-        </a>
-        <div class="page-header-content">
-            <div class="page-header-title">Metagenome-Assembled Genomes — sample 119_50</div>
-            <div class="page-header-sub">Sample 119_50 · AMBER v1.0.0 · 3 independent runs · double-stranded library</div>
-        </div>
-    </header>
-
-    <main class="page-main">
-
-        <!-- Summary strip -->
-        <div class="summary-strip">
-            <div class="summary-stat">
-                <span class="stat-value accent">20</span>
-                <span class="stat-label">Total bins</span>
-            </div>
-            <div class="summary-stat">
-                <span class="stat-value">11</span>
-                <span class="stat-label">High quality ≥90% / &lt;5%</span>
-            </div>
-            <div class="summary-stat">
-                <span class="stat-value">9</span>
-                <span class="stat-label">Medium quality ≥50%</span>
-            </div>
-            <div class="summary-stat">
-                <span class="stat-value">18/20</span>
-                <span class="stat-label">Passed GUNC</span>
-            </div>
-            <div class="summary-stat dl-stat">
-                <a href="data/all_mags.zip" download class="dl-all-btn">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                    Download all MAGs (all_mags.zip · 13 MB)
-                </a>
-            </div>
-        </div>
-
-        <!-- ─── bin_4 Focal section ─── -->
-        <div class="focal-section" id="focal-section">
-            <div class="section-title">Focal MAG</div>
-
-            <div class="focal-card">
-                <div class="focal-header">
-                    <div class="focal-domain-badge archaea">
-                        Ar
-                        <span class="focal-domain-label">Archaea</span>
-                    </div>
-                    <div class="focal-info">
-                        <div class="focal-bin-id">bin_4</div>
-                        <div class="focal-organism">Methanoflorentales</div>
-                        <div class="focal-taxonomy">d__Archaea · p__Halobacteriota · c__Bog-38 · o__Bog-38</div>
-                        <div class="focal-stasis-badge">
-                            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
-                            Evolutionary stasis — 2,579 non-damage SNPs (KapK-anc vs KapK-mod) · 99.42% ANI · 82–244× rate suppression
-                        </div>
-                    </div>
-                </div>
-                <div class="focal-stats-row">
-                    <div class="focal-stat">
-                        <div class="focal-stat-label">Completeness</div>
-                        <div class="focal-stat-value">92.3<span class="focal-stat-unit">%</span></div>
-                    </div>
-                    <div class="focal-stat">
-                        <div class="focal-stat-label">Contamination</div>
-                        <div class="focal-stat-value">1.9<span class="focal-stat-unit">%</span></div>
-                    </div>
-                    <div class="focal-stat">
-                        <div class="focal-stat-label">Genome size</div>
-                        <div class="focal-stat-value">1.91<span class="focal-stat-unit"> Mbp</span></div>
-                    </div>
-                    <div class="focal-stat">
-                        <div class="focal-stat-label">N50</div>
-                        <div class="focal-stat-value">7,614<span class="focal-stat-unit"> bp</span></div>
-                    </div>
-                    <div class="focal-stat">
-                        <div class="focal-stat-label">Ancient fraction</div>
-                        <div class="focal-stat-value">63.5<span class="focal-stat-unit">%</span></div>
-                    </div>
-                    <div class="focal-stat">
-                        <div class="focal-stat-label">KapK-anc mean frag</div>
-                        <div class="focal-stat-value">56.5<span class="focal-stat-unit"> bp</span></div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Genome versions -->
-            <div class="section-title">Genome versions — download</div>
-            <div class="genome-versions">
-                <div class="genome-version-card">
-                    <div class="gv-tag">kapk_dec</div>
-                    <div class="gv-name">Assembly consensus</div>
-                    <div class="gv-desc">Full bin_4 assembly — combined ancient + modern reads. Reference genome for the Kap København Methanoflorentales population.</div>
-                    <div class="gv-meta">1.91 Mbp · 446 contigs · GC 48.0%</div>
-                    <a href="data/bin_4.fa.gz" download class="gv-download">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                        bin_4.fa.gz
-                    </a>
-                </div>
-                <div class="genome-version-card anc">
-                    <div class="gv-tag">kapk_anc</div>
-                    <div class="gv-name">Ancient consensus</div>
-                    <div class="gv-desc">Reads with p<sub>ancient</sub> &gt; 0.8. The ~2 Ma archaeal genome. C→T at 5′ pos1 = 37.2%, G→A at 3′ pos1 = 37.5%.</div>
-                    <div class="gv-meta">1.86 Mbp · ancient fraction · λ₅′ = 0.58</div>
-                    <a href="data/kapk_anc.fa.gz" download class="gv-download">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                        kapk_anc.fa.gz
-                    </a>
-                </div>
-                <div class="genome-version-card">
-                    <div class="gv-tag">kapk_mod</div>
-                    <div class="gv-name">Modern consensus</div>
-                    <div class="gv-desc">Reads with p<sub>ancient</sub> &lt; 0.2. Contemporary population in the same sediment. Fragment mean 129.4 bp.</div>
-                    <div class="gv-meta">1.87 Mbp · modern fraction · 257,484 reads</div>
-                    <a href="data/kapk_mod.fa.gz" download class="gv-download">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                        kapk_mod.fa.gz
-                    </a>
-                </div>
-            </div>
-
-            <!-- Stasis callout -->
-            <div class="stasis-callout">
-                <div class="stasis-callout-title">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-                    Evolutionary stasis — key evidence
-                </div>
-                <div class="stasis-callout-body">
-                    KapK-anc (~2 Ma) and KapK-mod (S17 living analogue) differ at <strong>2,579 non-damage sites</strong> across 1,689,323 callable positions (99.42% ANI). Comparison with KapK-dec (co-extracted modern fraction) yields 942 non-damage differences. Both genomes exceed 98% ANI with the closest extant relatives. Under an explicit two-clock model the posterior rate ratio is <strong>~244-fold</strong> (P(&gt;10×) = 0.948); the strict-clock lower bound is <strong>82-fold</strong> suppression relative to background Methanoflorentales. Molecular dating recovers the tip age at 1.92 Ma without a geological prior (95% HPD 1.87–2.11 Ma).
-                </div>
-            </div>
-
-            <!-- ── Paper figure panels (A / B / C) ── -->
-            <div class="full-panel">
-                <div class="panel-header">
-                    <div class="panel-title">Figure — Evolutionary stasis evidence (bin_4 Methanoflorentales)</div>
-                    <div class="panel-subtitle">Replicates paper Figure 7</div>
-                </div>
-                <div class="fig-grid">
-
-                    <!-- Panel A: smiley plot -->
-                    <div class="fig-panel">
-                        <div class="fig-label">A &nbsp;·&nbsp; Damage profile (smiley)</div>
-                        <div id="smiley-plot"></div>
-                        <div class="legend" style="margin-top:var(--space-sm);">
-                            <div class="legend-item"><div class="legend-dot" style="background:#A63820"></div>KapK-anc</div>
-                            <div class="legend-item"><div class="legend-dot" style="background:#6B9AB8"></div>KapK-dec</div>
-                            <div class="legend-item"><div class="legend-dot" style="background:#6B8C6E"></div>KapK-mod</div>
-                        </div>
-                    </div>
-
-                    <!-- Panel B: fragment lengths -->
-                    <div class="fig-panel">
-                        <div class="fig-label">B &nbsp;·&nbsp; Fragment length distribution</div>
-                        <div id="frag-plot"></div>
-                        <div class="legend" style="margin-top:var(--space-sm);">
-                            <div class="legend-item"><div class="legend-dot" style="background:#A63820"></div>KapK-anc (5.5M)</div>
-                            <div class="legend-item"><div class="legend-dot" style="background:#6B9AB8"></div>KapK-dec (257k)</div>
-                            <div class="legend-item"><div class="legend-dot" style="background:#6B8C6E"></div>KapK-mod / S17 (1.39M)</div>
-                        </div>
-                    </div>
-
-                    <!-- Panel C: SNP tree -->
-                    <div class="fig-panel">
-                        <div class="fig-label">
-                            C &nbsp;·&nbsp; Codon ML tree · 7 focal taxa
-                            <a href="tree.html" target="_blank" style="font-size:0.72rem;color:var(--accent-secondary);text-decoration:none;display:flex;align-items:center;gap:3px;font-weight:400;text-transform:none;letter-spacing:0;">
-                                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                                Full 79-taxon interactive tree →
-                            </a>
-                        </div>
-                        <div class="tree-container" id="snp-tree"></div>
-                        <div class="legend" style="margin-top:var(--space-sm);">
-                            <div class="legend-item">
-                                <svg width="12" height="12"><rect x="1" y="1" width="10" height="10" fill="#8B1A1A"/></svg>
-                                KapK ancient
-                            </div>
-                            <div class="legend-item">
-                                <svg width="12" height="12"><rect x="1" y="1" width="10" height="10" fill="none" stroke="#888" stroke-width="1.5"/></svg>
-                                S17 / References
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- SNP counts + FastANI -->
-            <div class="panels-grid">
-                <!-- SNP counts -->
-                <div class="panel">
-                    <div class="panel-header">
-                        <div class="panel-title">SNP counts — core genome</div>
-                        <div class="panel-subtitle">Damage-corrected comparisons</div>
-                    </div>
-                    <div class="panel-body">
-                        <table class="snp-table">
-                            <thead>
-                                <tr>
-                                    <th>Comparison</th>
-                                    <th>Total SNPs</th>
-                                    <th>Damage-type</th>
-                                    <th>Non-damage</th>
-                                    <th>ANI</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr class="highlight-row">
-                                    <td>KapK-anc vs KapK-dec</td>
-                                    <td>1,192</td>
-                                    <td><div class="snp-pct-bar"><div class="snp-mini-track"><div class="snp-mini-fill" style="width:21%"></div></div>250 (21%)</div></td>
-                                    <td>942</td>
-                                    <td>99.94%</td>
-                                </tr>
-                                <tr>
-                                    <td>KapK-anc vs KapK-mod (S17)</td>
-                                    <td>9,401</td>
-                                    <td><div class="snp-pct-bar"><div class="snp-mini-track"><div class="snp-mini-fill" style="width:73%"></div></div>6,822 (73%)</div></td>
-                                    <td>2,579</td>
-                                    <td>99.42%</td>
-                                </tr>
-                            </tbody>
-                        </table>
-                        <div style="margin-top:var(--space-md); padding-top:var(--space-md); border-top:1px solid var(--border-subtle); font-size:0.82rem; color:var(--text-secondary); line-height:1.6;">
-                            Source: <code style="font-size:0.78rem;">focal_pairwise_snp_counts.tsv</code> · nucmer alignment vs ancient_consensus · Tv-only = 942 / 1,512
-                        </div>
-                    </div>
-                </div>
-
-                <!-- FastANI -->
-                <div class="panel">
-                    <div class="panel-header">
-                        <div class="panel-title">FastANI — closest Methanoflorentales</div>
-                        <div class="panel-subtitle">bin_4 vs reference genomes</div>
-                    </div>
-                    <div class="panel-body">
-                        <div class="ani-chart" id="ani-chart"></div>
-                    </div>
-                </div>
-            </div>
-
-        </div>
-
-        <!-- ─── All MAGs table ─── -->
-        <div class="section-title">All HQ + MQ bins</div>
-        <div class="table-wrapper">
-            <div class="table-controls">
-                <input type="text" class="search-input" id="table-search" placeholder="Search taxonomy, bin name…">
-                <select class="filter-select" id="filter-quality">
-                    <option value="">All quality</option>
-                    <option value="HQ">HQ only</option>
-                    <option value="MQ">MQ only</option>
-                </select>
-                <select class="filter-select" id="filter-damage">
-                    <option value="">All damage</option>
-                    <option value="ancient">Ancient</option>
-                    <option value="modern">Modern</option>
-                </select>
-                <select class="filter-select" id="filter-domain">
-                    <option value="">All domains</option>
-                    <option value="Archaea">Archaea</option>
-                    <option value="Bacteria">Bacteria</option>
-                </select>
-                <span class="table-count" id="table-count">20 bins</span>
-            </div>
-            <div style="overflow-x:auto;">
-                <table class="mags-table" id="mags-table">
-                    <thead>
-                        <tr>
-                            <th data-col="bin">Bin <span class="sort-icon">↕</span></th>
-                            <th data-col="taxonomy">Taxonomy</th>
-                            <th data-col="completeness">Compl. <span class="sort-icon">↕</span></th>
-                            <th data-col="contamination">Contam. <span class="sort-icon">↕</span></th>
-                            <th data-col="size">Size · N50 <span class="sort-icon">↕</span></th>
-                            <th data-col="gunc">GUNC</th>
-                            <th data-col="damage">Status <span class="sort-icon">↕</span></th>
-                            <th>Smiley</th>
-                            <th>FASTA</th>
-                        </tr>
-                    </thead>
-                    <tbody id="mags-tbody"></tbody>
-                </table>
-            </div>
-        </div>
-
-    </main>
-
-    <script>
-    // ────────────────────────────────────────────────────────
-    // DATA
-    // ────────────────────────────────────────────────────────
-    const BINS = [
-        { bin: "bin_3",  completeness: 72.95, contamination: 3.06, size: 1033156, n50: 1403,  gc: 0.29, contigs: 713,  gunc_pass: true,  gunc_level: "kingdom",  damage: "ancient",  taxonomy: "d__Bacteria;p__Bacteroidota;c__Bacteroidia;o__Flavobacteriales;f__Flavobacteriaceae", file: "bin_3.fa.gz" },
-        { bin: "bin_4",  completeness: 92.28, contamination: 1.90, size: 1909540, n50: 7614,  gc: 0.48, contigs: 446,  gunc_pass: true,  gunc_level: "phylum",   damage: "ancient",  taxonomy: "d__Archaea;p__Halobacteriota;c__Bog-38;o__Bog-38;g__Bog-38", file: "bin_4.fa.gz", focal: true },
-        { bin: "bin_6",  completeness: 55.89, contamination: 1.96, size: 2092902, n50: 2025,  gc: 0.58, contigs: 1096, gunc_pass: true,  gunc_level: "order",    damage: "modern",   taxonomy: "d__Bacteria;p__Pseudomonadota;c__Gammaproteobacteria;o__Pseudomonadales;g__UBA5078", file: "bin_6.fa.gz" },
-        { bin: "bin_8",  completeness: 90.59, contamination: 2.29, size: 2758074, n50: 11791, gc: 0.55, contigs: 352,  gunc_pass: true,  gunc_level: "kingdom",  damage: "modern",   taxonomy: "d__Bacteria;p__Pseudomonadota;c__Gammaproteobacteria;o__Pseudomonadales;g__Marinobacter;s__Marinobacter sp023311895", file: "bin_8.fa.gz" },
-        { bin: "bin_10", completeness: 84.93, contamination: 4.97, size: 3268641, n50: 4313,  gc: 0.38, contigs: 939,  gunc_pass: true,  gunc_level: "genus",    damage: "modern",   taxonomy: "d__Bacteria;p__Bacteroidota;c__Bacteroidia;o__Flavobacteriales;g__Gillisia", file: "bin_10.fa.gz" },
-        { bin: "bin_15", completeness: 80.16, contamination: 2.71, size: 2575073, n50: 3106,  gc: 0.34, contigs: 960,  gunc_pass: false, gunc_level: "family",   damage: "modern",   taxonomy: "d__Bacteria;p__Bacteroidota;c__Bacteroidia;o__Flavobacteriales;g__Lutibacter;s__Lutibacter sp016649745", file: "bin_15.fa.gz" },
-        { bin: "bin_16", completeness: 73.64, contamination: 2.84, size: 2609108, n50: 3634,  gc: 0.66, contigs: 868,  gunc_pass: false, gunc_level: "genus",    damage: "modern",   taxonomy: "d__Bacteria;p__Actinomycetota;c__Actinomycetes;o__Actinomycetales;g__Cryobacterium", file: "bin_16.fa.gz" },
-        { bin: "bin_18", completeness: 82.72, contamination: 1.18, size: 2316322, n50: 3574,  gc: 0.38, contigs: 777,  gunc_pass: true,  gunc_level: "kingdom",  damage: "modern",   taxonomy: "d__Bacteria;p__Bacteroidota;c__Bacteroidia;o__Flavobacteriales;g__Aequorivita;s__Aequorivita antarctica", file: "bin_18.fa.gz" },
-        { bin: "bin_19", completeness: 79.71, contamination: 3.62, size: 2204991, n50: 7002,  gc: 0.64, contigs: 433,  gunc_pass: true,  gunc_level: "family",   damage: "modern",   taxonomy: "d__Bacteria;p__Actinomycetota;c__Actinomycetes;o__Actinomycetales;g__Demequina", file: "bin_19.fa.gz" },
-        { bin: "bin_24", completeness: 97.71, contamination: 0.23, size: 3194950, n50: 34351, gc: 0.46, contigs: 170,  gunc_pass: true,  gunc_level: "class",    damage: "modern",   taxonomy: "d__Bacteria;p__Pseudomonadota;c__Gammaproteobacteria;o__SZUA-229;g__GCA-2746365", file: "bin_24.fa.gz" },
-        { bin: "bin_26", completeness: 96.45, contamination: 2.09, size: 774169,  n50: 60110, gc: 0.46, contigs: 40,   gunc_pass: true,  gunc_level: "phylum",   damage: "modern",   taxonomy: "d__Bacteria;p__Patescibacteriota;c__Saccharimonadia;o__Saccharimonadales;g__Microsaccharimonas", file: "bin_26.fa.gz" },
-        { bin: "bin_28", completeness: 100.0, contamination: 4.45, size: 3633730, n50: 41489, gc: 0.65, contigs: 161,  gunc_pass: true,  gunc_level: "order",    damage: "modern",   taxonomy: "d__Bacteria;p__Actinomycetota;c__Actinomycetes;o__Propionibacteriales;g__Aeromicrobium", file: "bin_28.fa.gz" },
-        { bin: "bin_31", completeness: 84.61, contamination: 7.75, size: 1629389, n50: 2585,  gc: 0.67, contigs: 705,  gunc_pass: true,  gunc_level: "family",   damage: "modern",   taxonomy: "d__Bacteria;p__Actinomycetota;c__Actinomycetes;o__Actinomycetales;g__Demequina", file: "bin_31.fa.gz" },
-        { bin: "bin_32", completeness: 80.08, contamination: 4.36, size: 761126,  n50: 3352,  gc: 0.44, contigs: 281,  gunc_pass: true,  gunc_level: "phylum",   damage: "modern",   taxonomy: "d__Bacteria;p__Patescibacteriota;c__Saccharimonadia;o__Saccharimonadales;g__JACKGP01", file: "bin_32.fa.gz" },
-        { bin: "bin_35", completeness: 94.58, contamination: 0.90, size: 2453330, n50: 9273,  gc: 0.56, contigs: 359,  gunc_pass: true,  gunc_level: "family",   damage: "modern",   taxonomy: "d__Bacteria;p__Pseudomonadota;c__Alphaproteobacteria;o__Rhizobiales;g__Mariluticola", file: "bin_35.fa.gz" },
-        { bin: "bin_38", completeness: 94.96, contamination: 2.65, size: 3340001, n50: 16785, gc: 0.59, contigs: 291,  gunc_pass: true,  gunc_level: "order",    damage: "modern",   taxonomy: "d__Bacteria;p__Pseudomonadota;c__Gammaproteobacteria;o__Pseudomonadales;g__Halopseudomonas", file: "bin_38.fa.gz" },
-        { bin: "bin_42", completeness: 98.20, contamination: 0.05, size: 1115960, n50: 48592, gc: 0.38, contigs: 42,   gunc_pass: true,  gunc_level: "phylum",   damage: "ancient",  taxonomy: "d__Bacteria;p__Chlamydiota;c__Chlamydiia;o__Chlamydiales;g__CALTSX01", file: "bin_42.fa.gz" },
-        { bin: "bin_47", completeness: 90.14, contamination: 2.62, size: 3584076, n50: 40881, gc: 0.55, contigs: 132,  gunc_pass: true,  gunc_level: "order",    damage: "modern",   taxonomy: "d__Bacteria;p__Pseudomonadota;c__Gammaproteobacteria;o__Pseudomonadales;g__Marinobacter", file: "bin_47.fa.gz" },
-        { bin: "bin_53", completeness: 99.86, contamination: 1.86, size: 3299220, n50: 48207, gc: 0.56, contigs: 117,  gunc_pass: true,  gunc_level: "genus",    damage: "modern",   taxonomy: "d__Bacteria;p__Pseudomonadota;c__Alphaproteobacteria;o__Sphingomonadales;g__Parasphingorhabdus", file: "bin_53.fa.gz" },
-        { bin: "bin_77", completeness: 99.91, contamination: 0.69, size: 837510,  n50: 151931,gc: 0.46, contigs: 11,   gunc_pass: true,  gunc_level: "phylum",   damage: "modern",   taxonomy: "d__Bacteria;p__Patescibacteriota;c__Saccharimonadia;o__Saccharimonadales;g__JAQBRV01", file: "bin_77.fa.gz" },
-    ];
-
-    // ANI from deconvolved_vs_refs.tsv — ancient_consensus as query (matching R script)
-    const ANI_DATA = [
-        { name: "NAY3300025461b7", ani: 98.77, label: "NAY...461b7" },
-        { name: "SOIL100000032",   ani: 98.49, label: "SOIL100000032" },
-        { name: "GCA054338475",    ani: 97.38, label: "GCA054338475" },
-        { name: "GCA054338395",    ani: 97.38, label: "GCA054338395" },
-        { name: "GCA963719035",    ani: 91.37, label: "GCA963719035" },
-        { name: "GCA036832295",    ani: 87.66, label: "GCA036832295" },
-        { name: "SOIL100000034",   ani: 87.62, label: "SOIL100000034" },
-        { name: "GCA003170935",    ani: 87.16, label: "GCA003170935" },
-    ];
-
-    // ── Fig7 exact data ──────────────────────────────────────────────────────────
-    // Panel A: fitted misincorporation rates from deconvolve/damage_model.tsv
-    // (positions 1–15, KapK-anc = fitted model, KapK-dec / S17 = scaled excess)
-    // Colors match paper: #A63820 / #6B9AB8 / #6B8C6E
-    const COL_ANCIENT  = "#A63820";
-    const COL_MODERN   = "#6B9AB8";
-    const COL_RELATIVE = "#6B8C6E";
-
-    // KapK-anc: fitted C→T (5') and G→A (3') with 95% CI
-    const DMG = {
-        ct_rate:  [0.3571,0.2093,0.0913,0.0615,0.0463,0.0376,0.0324,0.0293,0.0276,0.0272,0.0281,0.0286,0.0283,0.0290,0.0277],
-        ct_lo:    [0.3565,0.2087,0.0908,0.0612,0.0460,0.0373,0.0321,0.0291,0.0274,0.0270,0.0279,0.0284,0.0280,0.0287,0.0275],
-        ct_hi:    [0.3577,0.2100,0.0917,0.0619,0.0467,0.0379,0.0327,0.0296,0.0279,0.0275,0.0284,0.0289,0.0285,0.0292,0.0280],
-        ga_rate:  [0.3721,0.2203,0.0967,0.0653,0.0485,0.0385,0.0337,0.0305,0.0294,0.0284,0.0294,0.0295,0.0294,0.0298,0.0285],
-        ga_lo:    [0.3715,0.2196,0.0962,0.0649,0.0482,0.0382,0.0334,0.0303,0.0291,0.0282,0.0292,0.0292,0.0291,0.0295,0.0282],
-        ga_hi:    [0.3728,0.2210,0.0972,0.0656,0.0489,0.0388,0.0340,0.0308,0.0296,0.0287,0.0297,0.0297,0.0296,0.0301,0.0288],
-    };
-
-    // KapK-dec (KapK modern fraction) — scaled excess rates
-    const DEC = {
-        ct: [0,0.08655,0.00531,0.03677,0.01989,0.02307,0.03667,0.02529,0.00293,0.00902,0,0,0.00244,0,0],
-        ga: [0,0.09319,0,0.04192,0.00934,0.02359,0.03173,0.02046,0.00933,0.01732,0,0,0.01188,0,0],
-    };
-
-    // S17 (KapK-mod in paper = S17 living analogue) — scaled excess rates
-    const S17 = {
-        ct: [0.03693,0.05530,0,0,0.01451,0.01161,0.00726,0.00894,0,0,0,0.00065,0.00012,0,0.01225],
-        ga: [0.00192,0.01788,0.00308,0,0.01611,0.01104,0.01329,0,0.00754,0.00750,0,0,0.00327,0.00831,0],
-    };
-
-    // Panel B: fragment length frequencies (%) — full range to 800 bp (R script: pos <= 800)
-    // Source: deconvolve/read_length_histogram.tsv (KapK) + s17_assembly/deconvolve/read_length_histogram.tsv (S17)
-    // KapK-anc (5.49M), KapK-dec (257k), KapK-mod/S17 (1.39M) — normalized independently
-    const FRAG_LENS = [27.5,32.5,37.5,42.5,47.5,52.5,57.5,62.5,67.5,72.5,77.5,82.5,87.5,92.5,97.5,102.5,107.5,112.5,117.5,122.5,127.5,132.5,137.5,142.5,147.5,152.5,157.5,162.5,167.5,172.5,177.5,182.5,187.5,192.5,197.5,202.5,207.5,212.5,217.5,222.5,227.5,232.5,237.5,242.5,247.5,252.5,257.5,262.5,267.5,272.5,277.5,282.5,287.5,292.5,297.5,302.5,307.5,312.5,317.5,322.5,327.5,332.5,337.5,342.5,347.5,352.5,357.5,362.5,367.5,372.5,377.5,382.5,387.5,392.5,397.5,402.5,407.5,412.5,417.5,422.5,427.5,432.5,437.5,442.5,447.5,452.5,457.5,462.5,467.5,472.5,477.5,482.5,487.5,492.5,497.5,502.5,507.5,512.5,517.5,522.5,527.5,532.5,537.5,542.5,547.5,552.5,557.5,562.5,567.5,572.5,577.5,582.5,587.5,592.5,597.5,602.5,607.5,612.5,617.5,622.5,627.5,632.5,637.5,642.5,647.5,652.5,657.5,662.5,667.5,672.5,677.5,682.5,687.5,692.5,697.5,702.5,707.5,712.5,717.5,722.5,727.5,732.5,737.5,742.5,747.5,752.5,757.5,762.5,767.5,772.5,777.5,782.5,787.5,792.5,797.5];
-    const FRAG_ANC  = [0,14.1131,13.5498,11.9079,10.1054,9.0791,7.7181,6.3724,5.1337,3.6669,3.2849,2.7715,2.4317,2.1438,1.7578,1.2689,1.0434,0.9046,0.7773,0.5281,0.3524,0.2762,0.2236,0.1438,0.1106,0.0986,0.0658,0.0494,0.042,0.0271,0.0214,0.0163,0.0108,0.0035,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0];
-    const FRAG_DEC  = [0,0.0485,0.0722,0.0986,0.0952,0.1437,0.2066,0.3064,0.409,0.5095,0.5818,0.5717,0.7169,2.8736,8.2374,7.943,6.6478,5.4625,6.3798,8.0906,6.228,4.8815,4.9945,5.043,4.1517,3.9074,4.0589,3.3746,3.2157,2.9326,2.6025,2.357,2.1232,0.7344,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0];
-    const FRAG_S17  = [0,0.0001,0.0855,0.0675,0.0516,0.2189,0.258,0.4326,0.5586,0.7908,0.9412,1.2289,1.3844,1.5671,1.8625,2.4575,2.6378,2.7582,2.9084,2.9772,2.9404,2.8496,2.8138,2.8431,2.7329,2.7193,2.6367,2.4398,2.3269,2.3118,2.1108,2.0346,2.0584,1.9416,1.8945,1.7516,1.6783,1.657,1.7025,1.4913,1.5819,1.4066,1.2484,1.1452,1.2755,1.1826,1.0767,1.0634,0.994,1.0332,0.9054,0.9312,0.8713,0.8252,0.796,0.7819,0.746,0.6767,0.676,0.6123,0.5775,0.5695,0.53,0.5408,0.5056,0.4876,0.4684,0.4288,0.419,0.4156,0.3544,0.3498,0.3459,0.3024,0.3024,0.3066,0.2719,0.2392,0.2604,0.2485,0.2627,0.2327,0.2054,0.1823,0.2141,0.1537,0.1653,0.1292,0.1423,0.1401,0.1214,0.1369,0.1253,0.1002,0.0977,0.1017,0.0906,0.105,0.0795,0.0885,0.0693,0.0629,0.0755,0.0636,0.0524,0.0531,0.0534,0.0462,0.0532,0.0411,0.0452,0.0439,0.0381,0.0419,0.0355,0.0207,0.0329,0.0325,0.0358,0.0257,0.0287,0.0196,0.017,0.0188,0.0208,0.0163,0.0168,0.0147,0.0216,0.0129,0.0161,0.0152,0.007,0.0104,0.0123,0.0093,0.0106,0.008,0.0075,0.0086,0.0061,0.0056,0.0047,0.0034,0.0041,0.0014,0.0037,0.0033,0.0006,0.0014,0,0,0.0001,0,0];
-
-    // Per-bin smiley plot rates (ct_rate = C→T, ga_rate = G→A, positions 1–15 from terminus)
-    // Source: resolve/smiley_plot_rates.tsv
-    const BIN_SMILEY = {
-      "bin_3":  {ct:[0.4378,0.2626,0.1294,0.0863,0.0661,0.0544,0.0466,0.0407,0.0401,0.0362,0.0359,0.0357,0.0357,0.0363,0.0368], ga:[0.4401,0.2670,0.1286,0.0910,0.0660,0.0584,0.0482,0.0442,0.0415,0.0389,0.0372,0.0396,0.0375,0.0379,0.0371]},
-      "bin_4":  {ct:[0.3716,0.2175,0.0961,0.0649,0.0487,0.0389,0.0336,0.0307,0.0293,0.0289,0.0298,0.0303,0.0302,0.0306,0.0295], ga:[0.3754,0.2242,0.1013,0.0708,0.0547,0.0454,0.0402,0.0365,0.0354,0.0344,0.0347,0.0353,0.0347,0.0353,0.0341]},
-      "bin_6":  {ct:[0.0117,0.0141,0.0096,0.0092,0.0120,0.0117,0.0119,0.0111,0.0117,0.0111,0.0107,0.0121,0.0108,0.0112,0.0112], ga:[0.0126,0.0169,0.0114,0.0117,0.0137,0.0139,0.0146,0.0130,0.0138,0.0130,0.0128,0.0133,0.0119,0.0130,0.0126]},
-      "bin_8":  {ct:[0.0060,0.0074,0.0028,0.0030,0.0054,0.0053,0.0054,0.0048,0.0048,0.0050,0.0045,0.0049,0.0048,0.0047,0.0044], ga:[0.0088,0.0135,0.0052,0.0052,0.0103,0.0109,0.0094,0.0088,0.0096,0.0089,0.0081,0.0085,0.0080,0.0079,0.0083]},
-      "bin_10": {ct:[0.0095,0.0124,0.0078,0.0075,0.0128,0.0149,0.0137,0.0124,0.0151,0.0131,0.0122,0.0141,0.0125,0.0126,0.0131], ga:[0.0115,0.0149,0.0095,0.0097,0.0165,0.0183,0.0169,0.0150,0.0178,0.0160,0.0144,0.0166,0.0154,0.0148,0.0156]},
-      "bin_15": {ct:[0.0121,0.0115,0.0100,0.0115,0.0140,0.0141,0.0135,0.0112,0.0117,0.0119,0.0107,0.0116,0.0110,0.0105,0.0110], ga:[0.0136,0.0144,0.0125,0.0142,0.0186,0.0169,0.0153,0.0141,0.0145,0.0139,0.0132,0.0141,0.0133,0.0128,0.0132]},
-      "bin_16": {ct:[0.0078,0.0066,0.0038,0.0034,0.0039,0.0038,0.0040,0.0038,0.0036,0.0038,0.0036,0.0040,0.0035,0.0039,0.0036], ga:[0.0096,0.0141,0.0082,0.0068,0.0081,0.0079,0.0080,0.0076,0.0079,0.0071,0.0076,0.0075,0.0068,0.0073,0.0071]},
-      "bin_18": {ct:[0.0065,0.0085,0.0081,0.0078,0.0087,0.0084,0.0083,0.0078,0.0082,0.0083,0.0079,0.0086,0.0079,0.0081,0.0082], ga:[0.0077,0.0105,0.0109,0.0113,0.0119,0.0115,0.0115,0.0104,0.0109,0.0107,0.0102,0.0110,0.0105,0.0101,0.0101]},
-      "bin_19": {ct:[0.0083,0.0079,0.0058,0.0057,0.0059,0.0057,0.0064,0.0066,0.0065,0.0062,0.0063,0.0061,0.0059,0.0060,0.0058], ga:[0.0095,0.0105,0.0084,0.0075,0.0076,0.0078,0.0078,0.0080,0.0080,0.0073,0.0074,0.0072,0.0067,0.0074,0.0070]},
-      "bin_24": {ct:[0.0066,0.0045,0.0024,0.0021,0.0021,0.0017,0.0018,0.0015,0.0015,0.0018,0.0014,0.0019,0.0014,0.0015,0.0013], ga:[0.0075,0.0074,0.0040,0.0040,0.0039,0.0037,0.0034,0.0031,0.0031,0.0032,0.0029,0.0034,0.0027,0.0027,0.0027]},
-      "bin_26": {ct:[0.0086,0.0063,0.0038,0.0029,0.0044,0.0039,0.0035,0.0036,0.0032,0.0039,0.0032,0.0037,0.0030,0.0032,0.0036], ga:[0.0109,0.0113,0.0054,0.0043,0.0078,0.0075,0.0071,0.0062,0.0068,0.0067,0.0059,0.0070,0.0057,0.0055,0.0063]},
-      "bin_28": {ct:[0.0053,0.0043,0.0031,0.0024,0.0022,0.0021,0.0020,0.0019,0.0019,0.0020,0.0017,0.0021,0.0016,0.0018,0.0018], ga:[0.0064,0.0067,0.0060,0.0052,0.0041,0.0041,0.0033,0.0033,0.0035,0.0032,0.0029,0.0035,0.0028,0.0029,0.0035]},
-      "bin_31": {ct:[0.0145,0.0152,0.0096,0.0092,0.0104,0.0102,0.0109,0.0119,0.0112,0.0108,0.0110,0.0109,0.0110,0.0118,0.0104], ga:[0.0167,0.0178,0.0114,0.0110,0.0123,0.0128,0.0131,0.0131,0.0134,0.0131,0.0127,0.0133,0.0127,0.0133,0.0120]},
-      "bin_32": {ct:[0.0171,0.0134,0.0070,0.0053,0.0075,0.0067,0.0063,0.0057,0.0062,0.0069,0.0059,0.0072,0.0063,0.0064,0.0061], ga:[0.0188,0.0169,0.0092,0.0069,0.0110,0.0102,0.0105,0.0088,0.0090,0.0091,0.0077,0.0088,0.0088,0.0083,0.0087]},
-      "bin_35": {ct:[0.0087,0.0058,0.0031,0.0025,0.0035,0.0034,0.0032,0.0029,0.0032,0.0034,0.0030,0.0036,0.0031,0.0034,0.0032], ga:[0.0130,0.0091,0.0046,0.0042,0.0052,0.0060,0.0056,0.0051,0.0053,0.0055,0.0048,0.0052,0.0046,0.0049,0.0048]},
-      "bin_38": {ct:[0.0038,0.0031,0.0018,0.0017,0.0022,0.0018,0.0017,0.0015,0.0017,0.0020,0.0015,0.0023,0.0016,0.0019,0.0016], ga:[0.0065,0.0090,0.0033,0.0029,0.0056,0.0064,0.0050,0.0043,0.0054,0.0045,0.0042,0.0051,0.0041,0.0042,0.0046]},
-      "bin_42": {ct:[0.4519,0.2881,0.1379,0.0907,0.0602,0.0439,0.0350,0.0281,0.0245,0.0223,0.0208,0.0213,0.0211,0.0219,0.0223], ga:[0.4515,0.2936,0.1433,0.0938,0.0649,0.0479,0.0381,0.0308,0.0278,0.0249,0.0235,0.0238,0.0238,0.0251,0.0250]},
-      "bin_47": {ct:[0.0028,0.0023,0.0014,0.0015,0.0022,0.0019,0.0019,0.0017,0.0017,0.0021,0.0017,0.0024,0.0016,0.0017,0.0017], ga:[0.0058,0.0070,0.0041,0.0044,0.0068,0.0074,0.0066,0.0063,0.0067,0.0059,0.0058,0.0065,0.0056,0.0057,0.0055]},
-      "bin_53": {ct:[0.0046,0.0042,0.0030,0.0032,0.0035,0.0032,0.0036,0.0029,0.0031,0.0036,0.0030,0.0038,0.0030,0.0032,0.0030], ga:[0.0059,0.0060,0.0047,0.0047,0.0053,0.0050,0.0048,0.0047,0.0045,0.0048,0.0039,0.0048,0.0041,0.0041,0.0038]},
-      "bin_77": {ct:[0.0039,0.0025,0.0020,0.0015,0.0020,0.0018,0.0019,0.0017,0.0019,0.0021,0.0016,0.0023,0.0018,0.0019,0.0018], ga:[0.0057,0.0054,0.0036,0.0029,0.0046,0.0043,0.0041,0.0037,0.0042,0.0040,0.0034,0.0040,0.0033,0.0035,0.0035]},
-    };
-
-    // Codon ML focal subtree (7 taxa pruned from 79-taxon IQ-TREE codon12 tree)
-    // Same tree used in paper Figure 7C — branch lengths in codon substitutions/site
-    const SNP_TREE = "((((GCA054338395:0.03780,GCA054338475:0.00061)95.2/100:0.00167,(SOIL100000032:0.04342,(ancient_consensus:0.00000,s17_ancient_relative:0.00340)94.9/99:0.00134)86.1/100:0.00100)98.6/100:0.04549,NAY3300025461b7:0.00083)100/97:0.00997,GCA963719035:0.02912)100/100:1.40392;";
-
-    // ────────────────────────────────────────────────────────
-    // Mini smiley sparkline (inline SVG, 90×36px)
-    // ────────────────────────────────────────────────────────
-    function makeSmileySparkline(binName) {
-        const d = BIN_SMILEY[binName];
-        if (!d) return "";
-        const W = 90, H = 36;
-        const N = d.ct.length; // 15 positions
-        // Build full smiley: 5' reversed (pos15→pos1) + 3' forward (pos1→pos15)
-        const pts = [];
-        for (let i = 0; i < N; i++) pts.push(d.ct[N - 1 - i]);  // 5' end descending left→right
-        for (let i = 0; i < N; i++) pts.push(d.ga[i]);           // 3' end ascending left→right
-        const total = pts.length; // 30 points
-        const maxVal = Math.max(...pts, 0.05);
-        const yScale = v => H - 2 - ((v / Math.max(maxVal, 0.50)) * (H - 4));
-        const xScale = i => (i / (total - 1)) * W;
-        const polyline = pts.map((v, i) => `${xScale(i).toFixed(1)},${yScale(v).toFixed(1)}`).join(" ");
-        // Color by damage level
-        const ct1 = d.ct[0];
-        const color = ct1 > 0.25 ? "#8B1A1A" : ct1 > 0.05 ? "#c9915a" : "#8c867d";
-        return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="display:block;overflow:visible">
-            <polyline points="${polyline}" fill="none" stroke="${color}" stroke-width="1.5" stroke-linejoin="round"/>
-            <line x1="${W/2}" y1="0" x2="${W/2}" y2="${H}" stroke="#e5e3df" stroke-width="0.5"/>
-        </svg>`;
-    }
-
-    // ────────────────────────────────────────────────────────
-    // TABLE
-    // ────────────────────────────────────────────────────────
-    function getDomain(tax) {
-        if (tax.startsWith("d__Archaea")) return "Archaea";
-        return "Bacteria";
-    }
-
-    function getTaxShort(tax) {
-        const parts = tax.split(";");
-        // Find the deepest non-empty level
-        for (let i = parts.length - 1; i >= 0; i--) {
-            const p = parts[i].trim();
-            if (p && !p.endsWith("__")) return p;
-        }
-        return parts[0];
-    }
-
-    function isHQ(b) {
-        return b.completeness >= 90 && b.contamination < 5;
-    }
-
-    let sortCol = "bin";
-    let sortDir = 1;
-    let filterData = [...BINS];
-
-    function renderTable() {
-        const search = document.getElementById("table-search").value.toLowerCase();
-        const qual = document.getElementById("filter-quality").value;
-        const dmg = document.getElementById("filter-damage").value;
-        const dom = document.getElementById("filter-domain").value;
-
-        filterData = BINS.filter(b => {
-            if (search && !b.bin.includes(search) && !b.taxonomy.toLowerCase().includes(search)) return false;
-            if (qual === "HQ" && !isHQ(b)) return false;
-            if (qual === "MQ" && isHQ(b)) return false;
-            if (dmg && b.damage !== dmg) return false;
-            if (dom && getDomain(b.taxonomy) !== dom) return false;
-            return true;
-        });
-
-        filterData.sort((a, b) => {
-            let av = a[sortCol], bv = b[sortCol];
-            if (sortCol === "quality") { av = isHQ(a) ? 1 : 0; bv = isHQ(b) ? 1 : 0; }
-            if (sortCol === "gunc") { av = a.gunc_pass ? 1 : 0; bv = b.gunc_pass ? 1 : 0; }
-            if (typeof av === "string") return av.localeCompare(bv) * sortDir;
-            return (av - bv) * sortDir;
-        });
-
-        const countEl = document.getElementById("table-count");
-        if (countEl) countEl.textContent = `${filterData.length} bin${filterData.length !== 1 ? 's' : ''}`;
-
-        const tbody = document.getElementById("mags-tbody");
-        tbody.innerHTML = filterData.map(b => {
-            const hq = isHQ(b);
-            const domain = getDomain(b.taxonomy);
-            const taxShort = getTaxShort(b.taxonomy);
-            const contamClass = b.contamination < 2 ? "contam-low" : b.contamination < 5 ? "contam-mid" : "contam-high";
-            const sizeMbp = (b.size / 1e6).toFixed(2);
-            const n50k = b.n50 >= 1000 ? (b.n50/1000).toFixed(0)+"k" : b.n50;
-            const complHi = b.completeness >= 90;
-
-            return `<tr class="${b.focal ? 'focal' : ''}">
-                <td>
-                    <div class="bin-cell">
-                        <span class="bin-name">${b.focal
-                            ? `<a href="#focal-section" class="bin-link">★ ${b.bin}</a>`
-                            : b.bin}</span>
-                        <div class="bin-badges">
-                            ${hq ? '<span class="badge-hq">HQ</span>' : '<span class="badge-mq">MQ</span>'}
-                            ${domain === 'Archaea' ? '<span class="badge-archaea">Ar</span>' : '<span class="badge-bacteria">Ba</span>'}
-                        </div>
-                    </div>
-                </td>
-                <td class="taxonomy-cell" title="${b.taxonomy}">${taxShort}</td>
-                <td>
-                    <div class="compl-cell">
-                        <div class="bar-track"><div class="bar-fill ${complHi ? 'hi' : 'lo'}" style="width:${b.completeness}%"></div></div>
-                        <div class="bar-value">${b.completeness.toFixed(1)}%</div>
-                    </div>
-                </td>
-                <td><span class="contam-value ${contamClass}">${b.contamination.toFixed(2)}%</span></td>
-                <td>
-                    <div class="size-cell">
-                        <div class="size-main">${sizeMbp} Mbp</div>
-                        <div class="size-sub">N50 ${n50k}</div>
-                    </div>
-                </td>
-                <td title="GUNC level: ${b.gunc_level}">
-                    ${b.gunc_pass ? '<span class="gunc-pass">✓</span>' : '<span class="gunc-fail">✗</span>'}
-                </td>
-                <td>
-                    ${b.damage === 'ancient'
-                        ? '<span class="badge-ancient">Ancient</span>'
-                        : '<span class="badge-modern-text">modern</span>'}
-                </td>
-                <td style="line-height:0;" title="5′→[interior]→3′ damage profile">
-                    ${makeSmileySparkline(b.bin)}
-                </td>
-                <td>
-                    <a href="data/${b.file}" download class="download-btn">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                        ${b.file}
-                    </a>
-                </td>
-            </tr>`;
-        }).join("");
-    }
-
-    // Sort handlers
-    document.querySelectorAll(".mags-table th[data-col]").forEach(th => {
-        th.addEventListener("click", () => {
-            const col = th.dataset.col;
-            if (sortCol === col) sortDir *= -1;
-            else { sortCol = col; sortDir = -1; }
-            document.querySelectorAll(".mags-table th").forEach(h => h.classList.remove("sorted"));
-            th.classList.add("sorted");
-            renderTable();
-        });
-    });
-
-    ["table-search","filter-quality","filter-damage","filter-domain"].forEach(id => {
-        document.getElementById(id).addEventListener("input", renderTable);
-    });
-
-    renderTable();
-
-    // ────────────────────────────────────────────────────────
-    // FastANI chart
-    // ────────────────────────────────────────────────────────
-    function buildANIChart() {
-        const container = document.getElementById("ani-chart");
-        const minAni = 80;
-        const maxAni = 100;
-
-        ANI_DATA.forEach((d, i) => {
-            const pct = ((d.ani - minAni) / (maxAni - minAni)) * 100;
-            const isTop = d.ani >= 97;
-            const row = document.createElement("div");
-            row.className = "ani-row";
-            row.innerHTML = `
-                <div class="ani-label" title="${d.name}">${d.label}</div>
-                <div class="ani-bar-track">
-                    <div class="ani-bar-fill ${isTop ? 'top' : ''}" style="width:${pct}%"></div>
-                </div>
-                <div class="ani-value ${isTop ? 'top' : ''}">${d.ani.toFixed(2)}%</div>
-            `;
-            container.appendChild(row);
-        });
-
-        // Species boundary line
-        const boundary = document.createElement("div");
-        boundary.style.cssText = "margin-top:8px; padding-top:8px; border-top:1px dashed var(--border-default); font-size:0.72rem; color:var(--text-tertiary);";
-        boundary.textContent = "Species boundary at 95% ANI — all shown are conspecific";
-        container.appendChild(boundary);
-    }
-    buildANIChart();
-
-    // ────────────────────────────────────────────────────────
-    // Panel A — Smiley plot (exact paper Fig 7A)
-    // Fitted rates with CI for KapK-anc; scaled excess for KapK-dec / S17
-    // X: pos=1 at outer edges (xpos=±15), pos=15 near centre (xpos=±1)
-    // ────────────────────────────────────────────────────────
-    function buildSmileyPlot() {
-        const container = document.getElementById("smiley-plot");
-        const W = container.offsetWidth || 300;
-        const H = 200;
-        const margin = { top: 10, right: 8, bottom: 36, left: 44 };
-        const iw = W - margin.left - margin.right;
-        const ih = H - margin.top - margin.bottom;
-        const N = 15; // positions per end
-
-        // xpos layout (paper): 5' side: -(16-pos), 3' side: +(16-pos)
-        // pos=1 → xpos=±15 (outer edge), pos=15 → xpos=±1 (centre)
-        const xScale = d3.scaleLinear().domain([-16, 16]).range([0, iw]);
-        const yScale = d3.scaleLinear().domain([0, 0.44]).range([ih, 0]);
-
-        function pts5(arr) { return arr.map((v,i) => ({x:-(16-(i+1)), y:v})); }
-        function pts3(arr) { return arr.map((v,i) => ({x: (16-(i+1)), y:v})); }
-
-        const lineGen = d3.line().x(d=>xScale(d.x)).y(d=>yScale(d.y)).curve(d3.curveMonotoneX);
-
-        const svg = d3.select(container).append("svg")
-            .attr("viewBox",`0 0 ${W} ${H}`).attr("width","100%").attr("height",H);
-        const g = svg.append("g").attr("transform",`translate(${margin.left},${margin.top})`);
-
-        // Grid
-        g.append("g").call(d3.axisLeft(yScale).ticks(5).tickSize(-iw).tickFormat(""))
-            .selectAll("line").style("stroke","#f2f2f2");
-        g.selectAll(".domain").remove();
-
-        // Centre divider
-        g.append("line").attr("x1",xScale(0)).attr("x2",xScale(0))
-            .attr("y1",0).attr("y2",ih).attr("stroke","#e0e0e0").attr("stroke-width",0.8);
-
-        // KapK-dec (scaled excess) — thin muted
-        [pts5(DEC.ct), pts3(DEC.ga)].forEach(p =>
-            g.append("path").datum(p).attr("fill","none").attr("stroke",COL_MODERN)
-             .attr("stroke-width",0.9).attr("opacity",0.65).attr("d",lineGen));
-
-        // S17 (scaled excess) — thin muted
-        [pts5(S17.ct), pts3(S17.ga)].forEach(p =>
-            g.append("path").datum(p).attr("fill","none").attr("stroke",COL_RELATIVE)
-             .attr("stroke-width",0.9).attr("opacity",0.65).attr("d",lineGen));
-
-        // KapK-anc CI ribbon
-        [[DMG.ct_lo, DMG.ct_hi, pts5], [DMG.ga_lo, DMG.ga_hi, pts3]].forEach(([lo,hi,fn]) => {
-            const ciPts = lo.map((v,i)=>({x: fn(lo)[i].x, lo:v, hi:hi[i]}));
-            g.append("path").datum(ciPts)
-             .attr("fill",COL_ANCIENT).attr("opacity",0.12)
-             .attr("d", d3.area().x(d=>xScale(d.x)).y0(d=>yScale(d.lo)).y1(d=>yScale(d.hi)).curve(d3.curveMonotoneX));
-        });
-
-        // KapK-anc line + dots (prominent)
-        [pts5(DMG.ct_rate), pts3(DMG.ga_rate)].forEach(p => {
-            g.append("path").datum(p).attr("fill","none").attr("stroke",COL_ANCIENT)
-             .attr("stroke-width",1.4).attr("d",lineGen);
-            g.selectAll(null).data(p).join("circle")
-             .attr("cx",d=>xScale(d.x)).attr("cy",d=>yScale(d.y))
-             .attr("r",2).attr("fill",COL_ANCIENT);
-        });
-
-        // End annotations
-        [[-13,"5′ end","C>T"],[13,"3′ end","G>A"]].forEach(([x,end,mut])=>{
-            g.append("text").attr("x",xScale(x)).attr("y",yScale(0.42))
-             .attr("text-anchor","middle").attr("font-size","8px").attr("font-weight","600").attr("fill","#444").text(end);
-            g.append("text").attr("x",xScale(x)).attr("y",yScale(0.385))
-             .attr("text-anchor","middle").attr("font-size","7px").attr("font-style","italic").attr("fill","#888").text(mut);
-        });
-
-        // X axis — ticks at ±1,5,10,15 → labels 1,5,10,15
-        const xAxisG = g.append("g").attr("transform",`translate(0,${ih})`);
-        xAxisG.call(d3.axisBottom(xScale)
-            .tickValues([-15,-11,-6,6,11,15])
-            .tickFormat(v => Math.abs(v)===15?"1":Math.abs(v)===11?"5":"10"))
-            .selectAll("text").style("font-size","8px").style("fill","#666");
-        xAxisG.select(".domain").style("stroke","#ccc");
-        g.append("text").attr("x",iw/2).attr("y",ih+30).attr("text-anchor","middle")
-            .attr("font-size","8px").attr("fill","#666").text("Position from read terminus");
-
-        // Y axis
-        g.append("g").call(d3.axisLeft(yScale).ticks(5).tickFormat(d=>`${(d*100).toFixed(0)}%`))
-            .selectAll("text").style("font-size","8px").style("fill","#666");
-        g.append("text").attr("transform","rotate(-90)").attr("x",-ih/2).attr("y",-36)
-            .attr("text-anchor","middle").attr("font-size","8px").attr("fill","#666")
-            .text("Misincorporation frequency");
-    }
-    buildSmileyPlot();
-
-    // ────────────────────────────────────────────────────────
-    // Panel B — Fragment length distributions (exact paper Fig 7B)
-    // Three fractions: KapK-anc, KapK-dec, KapK-mod (S17), normalized to %
-    // ────────────────────────────────────────────────────────
-    function buildFragPlot() {
-        const container = document.getElementById("frag-plot");
-        const W = container.offsetWidth || 300;
-        const H = 200;
-        const margin = { top: 10, right: 8, bottom: 36, left: 44 };
-        const iw = W - margin.left - margin.right;
-        const ih = H - margin.top - margin.bottom;
-
-        const xScale = d3.scaleLinear().domain([25, 800]).range([0, iw]);
-        const yMax = Math.max(d3.max(FRAG_ANC), d3.max(FRAG_DEC), d3.max(FRAG_S17));
-        const yScale = d3.scaleLinear().domain([0, yMax * 1.05]).range([ih, 0]);
-
-        const lineGen = d3.line()
-            .x((_,i) => xScale(FRAG_LENS[i]))
-            .y(d => yScale(d))
-            .curve(d3.curveMonotoneX)
-            .defined(d => d > 0);
-        const areaGen = d3.area()
-            .x((_,i) => xScale(FRAG_LENS[i]))
-            .y0(ih).y1(d => yScale(d))
-            .curve(d3.curveMonotoneX)
-            .defined(d => d > 0);
-
-        const svg = d3.select(container).append("svg")
-            .attr("viewBox",`0 0 ${W} ${H}`).attr("width","100%").attr("height",H);
-        const g = svg.append("g").attr("transform",`translate(${margin.left},${margin.top})`);
-
-        g.append("g").call(d3.axisLeft(yScale).ticks(4).tickSize(-iw).tickFormat(""))
-            .selectAll("line").style("stroke","#f2f2f2");
-        g.selectAll(".domain").remove();
-
-        const series = [
-            {data: FRAG_ANC, col: COL_ANCIENT},
-            {data: FRAG_DEC, col: COL_MODERN},
-            {data: FRAG_S17, col: COL_RELATIVE},
-        ];
-        series.forEach(s => {
-            g.append("path").datum(s.data).attr("fill",s.col).attr("opacity",0.10).attr("d",areaGen);
-            g.append("path").datum(s.data).attr("fill","none").attr("stroke",s.col)
-             .attr("stroke-width",1.0).attr("d",lineGen);
-        });
-
-        const xAxisG = g.append("g").attr("transform",`translate(0,${ih})`);
-        xAxisG.call(d3.axisBottom(xScale).ticks(6)).selectAll("text").style("font-size","8px").style("fill","#666");
-        xAxisG.select(".domain").style("stroke","#ccc");
-        g.append("text").attr("x",iw/2).attr("y",ih+30).attr("text-anchor","middle")
-            .attr("font-size","8px").attr("fill","#666").text("Fragment length (bp)");
-
-        // Mean lines + labels (R script: geom_segment + geom_text staircase)
-        const means = [
-            { mu: 56.5,  col: COL_ANCIENT,  label: "57 bp",  labelY: 0.88 },
-            { mu: 129.4, col: COL_MODERN,   label: "129 bp", labelY: 0.76 },
-            { mu: 202.3, col: COL_RELATIVE, label: "202 bp", labelY: 0.64 },
-        ];
-        means.forEach(m => {
-            const x = xScale(m.mu);
-            const yStop = yScale(yMax * m.labelY);
-            g.append("line")
-                .attr("x1", x).attr("x2", x).attr("y1", ih).attr("y2", yStop)
-                .attr("stroke", m.col).attr("stroke-dasharray", "3,2")
-                .attr("stroke-width", 0.8).attr("opacity", 0.6);
-            g.append("text")
-                .attr("x", x + 3).attr("y", yStop)
-                .attr("font-size", "8px").attr("fill", m.col)
-                .attr("font-family", "var(--font-mono)")
-                .attr("dominant-baseline", "auto")
-                .text(m.label);
-        });
-
-        g.append("g").call(d3.axisLeft(yScale).ticks(4).tickFormat(d=>`${d.toFixed(0)}%`))
-            .selectAll("text").style("font-size","8px").style("fill","#666");
-        g.append("text").attr("transform","rotate(-90)").attr("x",-ih/2).attr("y",-36)
-            .attr("text-anchor","middle").attr("font-size","8px").attr("fill","#666")
-            .text("Frequency (%)");
-    }
-    buildFragPlot();
-
-    // ────────────────────────────────────────────────────────
-    // SNP tree (Newick → D3 dendrogram)
-    // ────────────────────────────────────────────────────────
-    function parseNewick(s) {
-        const ancestors = [];
-        let tree = {};
-        let tokens = s.split(/\s*(;|\(|\)|,|:)\s*/);
-        let subtree = tree;
-        for (let i = 0; i < tokens.length; i++) {
-            const token = tokens[i];
-            if (token === "(") {
-                subtree.branchset = [];
-                ancestors.push(subtree);
-                subtree = {};
-                ancestors[ancestors.length-1].branchset.push(subtree);
-            } else if (token === ",") {
-                subtree = {};
-                ancestors[ancestors.length-1].branchset.push(subtree);
-            } else if (token === ")") {
-                subtree = ancestors.pop();
-            } else if (token === ":") {
-                // next token is length
-            } else if (token !== ";" && token !== "") {
-                if (tokens[i-1] === ":") {
-                    subtree.length = parseFloat(token);
-                } else if (subtree.name !== undefined) {
-                    // support value
-                    subtree.support = token;
-                } else {
-                    subtree.name = token;
-                }
-            }
-        }
-        return tree;
-    }
-
-    function buildTree() {
-        const container = document.getElementById("snp-tree");
-        const W = container.offsetWidth || 360;
-        const H = 290;
-        const margin = { top: 14, right: 120, bottom: 24, left: 14 };
-        const iw = W - margin.left - margin.right;
-        const ih = H - margin.top - margin.bottom;
-
-        const root = d3.hierarchy(parseNewick(SNP_TREE), d => d.branchset);
-
-        function setDepth(node, depth) {
-            node.accLen = depth + (node.data.length || 0);
-            if (node.children) node.children.forEach(c => setDepth(c, node.accLen));
-        }
-        setDepth(root, 0);
-
-        // Place leaves on y axis evenly
-        const leaves = root.leaves();
-        leaves.forEach((l, i) => { l.yPos = (i / (leaves.length - 1)) * ih; });
-
-        // Propagate y positions up (mean of children)
-        function setYInner(node) {
-            if (!node.children) return;
-            node.children.forEach(setYInner);
-            node.yPos = d3.mean(node.children, c => c.yPos);
-        }
-        setYInner(root);
-
-        const xMax = Math.min(d3.max(root.descendants(), d => d.accLen), 3.2);
-        const xScale = d3.scaleLinear().domain([0, xMax]).range([0, iw]);
-
-        const svg = d3.select(container).append("svg")
-            .attr("viewBox", `0 0 ${W} ${H}`)
-            .attr("width","100%").attr("height",H);
-        const g = svg.append("g").attr("transform",`translate(${margin.left},${margin.top})`);
-
-        function gx(n) { return xScale(Math.min(n.accLen, xMax)); }
-        function gy(n) { return n.yPos; }
-
-        // Links (rectangular elbow: vertical then horizontal)
-        g.selectAll(".tree-link")
-            .data(root.descendants().filter(d => d.parent))
-            .join("path").attr("class","tree-link")
-            .attr("d", d => `M${gx(d)},${gy(d)} H${gx(d.parent)} V${gy(d.parent)}`);
-
-        const labelMap = {
-            "ancient_consensus":   "KapK ancient (~2 Ma)",
-            "s17_ancient_relative":"KapK-mod",
-            "SOIL100000032":       "SOIL100000032",
-            "NAY3300025461b7":     "NAY3300025461b7",
-            "GCA054338395":        "GCA054338395",
-            "GCA054338475":        "GCA054338475",
-            "GCA963719035":        "GCA963719035",
-        };
-
-        // Leaf nodes — use squares like paper figure
-        root.leaves().forEach(d => {
-            const name = d.data.name || "";
-            const x = gx(d), y = gy(d);
-            const isFocal = name === "ancient_consensus";
-            const isS17   = name === "s17_ancient_relative";
-            const sz = 6;
-
-            if (isFocal) {
-                // Filled dark red square (like paper)
-                g.append("rect")
-                    .attr("x", x - sz/2).attr("y", y - sz/2)
-                    .attr("width", sz).attr("height", sz)
-                    .attr("fill","#8B1A1A");
-            } else if (isS17) {
-                // Open square
-                g.append("rect")
-                    .attr("x", x - sz/2).attr("y", y - sz/2)
-                    .attr("width", sz).attr("height", sz)
-                    .attr("fill","none").attr("stroke","#555").attr("stroke-width",1.5);
-            } else {
-                // Small open circle for refs
-                g.append("circle").attr("cx", x).attr("cy", y).attr("r", 3)
-                    .attr("fill","none").attr("stroke","#888").attr("stroke-width",1);
-            }
-
-            g.append("text")
-                .attr("x", x + 8).attr("y", y).attr("dy","0.32em")
-                .attr("font-size", isFocal ? "10px" : "9px")
-                .attr("font-weight", isFocal ? "700" : "400")
-                .attr("fill", isFocal ? "#8B1A1A" : isS17 ? "#555" : "var(--text-secondary)")
-                .attr("font-family","var(--font-mono)")
-                .text(labelMap[name] || name);
-        });
-
-        // Scale bar
-        const barLen = xScale(0.05);
-        g.append("line").attr("x1",0).attr("x2",barLen).attr("y1",ih+12).attr("y2",ih+12)
-            .attr("stroke","var(--text-tertiary)").attr("stroke-width",1);
-        g.append("line").attr("x1",0).attr("x2",0).attr("y1",ih+9).attr("y2",ih+15)
-            .attr("stroke","var(--text-tertiary)").attr("stroke-width",1);
-        g.append("line").attr("x1",barLen).attr("x2",barLen).attr("y1",ih+9).attr("y2",ih+15)
-            .attr("stroke","var(--text-tertiary)").attr("stroke-width",1);
-        g.append("text").attr("x",barLen/2).attr("y",ih+22).attr("text-anchor","middle")
-            .attr("font-size","8px").attr("fill","var(--text-tertiary)")
-            .attr("font-family","var(--font-mono)").text("0.05 sub/site");
-    }
-    buildTree();
-    </script>
-</body>
-</html>
+<body class="wide"><header><a class="brand" href="../">Kap København</a><nav><a href="../explorer/">Explorer</a><a href="../mags/" aria-current="page">Genomes</a><a href="../#data">Data</a><a href="../help.html">Help</a></nav></header>
+<main>
+<nav class="views" aria-label="Genome views">
+<a href="#community">Genome catalogue</a><a href="#figure"><i>Methanoflorens</i></a><a href="../clock/">Clock models</a>
+</nav>
+<noscript>These views need JavaScript. Without it, you can read the <a href="../llms.txt">guide to the data</a>, the <a href="v3/Proteins.tsv">proteins</a>, the <a href="v3/Variable-positions.tsv">variable positions</a>, the <a href="v3/Community.tsv">185 bins</a> or the <a href="v3/Methanoflorens-figure.pdf">figure</a>.</noscript>
+<p id="error" role="alert"></p>
+<div id="figure" hidden>
+<div class="row heading"><h1>Conservation and variation in <i>Methanoflorens</i></h1><a class="small" href="v3/Methanoflorens-figure.pdf" target="_blank" rel="noopener">Figure (PDF) ↓</a></div>
+<p class="intro">Two genomes from Kap København, <b>bin_32</b> and <b>bin_93</b>, compared with 19 modern relatives. Where they align, bin_32 shares <b id="mean">…</b> of its nucleotides with the modern genomes on average.</p>
+<nav class="tabs" aria-label="Methanoflorens views"><a href="#comparison">Compare genomes</a><a href="#genes">Genes and proteins</a><a href="#variation">Along the genome</a><a href="#genomes">Assembly and DNA damage</a><a href="#names">Names and files</a></nav>
+<section id="comparison" class="panel">
+<div id="pair"><div id="pairFirst"><select id="first" aria-label="First genome"></select><div></div></div><div id="identity" aria-live="polite"><strong></strong><p>nucleotide identity where they align</p><button id="swap">Swap</button></div><div id="pairSecond"><select id="second" aria-label="Second genome"></select><div></div></div></div>
+<p class="hint">Click a genome in the tree, a site on the map or a cell in the matrix to change the pair.</p>
+<div class="triptych">
+<div><h3>Dated tree</h3><div id="tree"></div>
+<p class="small">Million years ago, with <b>bin_32</b> fixed at 1.92 Ma. The interval marks the 95% highest posterior density for <b>bin_93</b>. <a href="../clock/">Compare the clock models</a></p></div>
+<div><h3>Sampling sites</h3><div id="map"><canvas width="840" height="840"></canvas><svg viewBox="0 0 400 400" aria-label="Sampling sites, north polar projection"></svg></div>
+<div class="row small"><label><input id="logan" type="checkbox" checked> Show Logan sequence matches (○)</label><button id="resetmap">Reset map</button></div><div id="location" class="small"></div></div>
+<div><h3>Nucleotide identity</h3><div id="matrix"></div><div class="scale small"><span id="min"></span><i></i>100%</div><p class="small">Reciprocal one-to-one NUCmer alignments. Each pair can cover different sites.</p></div>
+</div>
+<details><summary>How to read the tree, map and alignment</summary><p>Choose a tip, a location or a matrix cell to compare genomes. The tree shows the ingroup of the BEAST2 analysis. The outgroup GCA_963719035 lies outside this time range. TP1 and TP2 come from incubations. Open map symbols show sequence matches from Logan, which may overlap sampling sites. These matches do not establish genome recovery.</p>
+<p>The matrix averages the two alignment directions. Coverage counts aligned, callable bases against each genome’s full length. The view along the genome uses bin_32 coordinates in one direction, so the counts can differ slightly. Completeness and contamination are CheckM2 estimates. The tree and alignments use the original polished assemblies. The print figure gives 62.06% completeness and 0% contamination for the extended bin_93, including 574 additional contigs. The original bin_93 is 57.54% complete with 0% contamination.</p></details>
+</section>
+<section id="genes" class="panel" hidden>
+<div class="overview"><p id="counts"></p><div id="stack"></div><div id="states" class="legend"></div></div>
+<div class="workspace">
+<aside><div class="finder"><input id="aaSearch" type="search" aria-label="Search proteins" placeholder="Search name, gene, contig, KEGG"><select id="aaSort" aria-label="Sort proteins by"><option value="variable">Most variable positions</option><option value="share">Highest share of variable positions</option><option value="least">Least variable, longest first</option><option value="none">Most without a modern match</option><option value="order">Order in the genome</option></select>
+<div class="row small"><span id="aaCount" aria-live="polite"></span><span>variable / no match</span></div></div><div id="aaList"></div></aside>
+<div class="gene"><div id="quick" role="group" aria-label="Proteins discussed in the paper"></div>
+<div id="gene" aria-live="polite"></div>
+<div class="block"><h3>Neighbouring genes</h3><div id="geneOrder" class="scroll"></div>
+<div id="shares" class="legend"></div><div class="legend"><span>17/19: modern genomes with the gene</span><span><i class="line"></i>Modern genomes with both neighbours</span><span><i class="line thin"></i>Route that skips genes</span><span><i class="line dashed"></i>Route with extra genes</span><span><i class="dot" style="background:#b54523;border-color:#b54523"></i>Also in bin_93</span></div></div>
+<div class="block"><h3>Amino acids</h3><p id="compared"></p><div id="strip"></div><div id="residues"></div></div>
+<div class="block" id="structure" hidden><h3>Structure</h3><div class="duo"><div id="model"></div><div id="modeltext"></div></div></div>
+</div></div>
+<details id="sideBySide"><summary>See the proteins discussed in the paper side by side</summary><p>Each column is a variable position. Lines join the amino acids that the same modern genomes carry at the next position, and thicker lines mean more genomes. Dots count the modern genomes with an alternative residue in <b style="color:#7B5075">Tibet</b>, <b style="color:#147782">Chersky</b> and <b style="color:#57663F">Alaska</b>. Click a position to open the protein.</p><div id="stategraph"></div></details>
+<details><summary>How were the proteins compared?</summary><p>A position was compared when bin_32 and at least one modern genome from each region (Alaska, Chersky and the Tibetan Plateau) had a clear residue there. Positions are numbered in bin_32. A missing call counts as neither a match nor a difference.</p>
+<p>Models use the unmasked bin_32 consensus. Grey regions were excluded from the comparison. The first 24 residues of MtrF were omitted because of low model confidence. Markers project positions onto the published view, including buried residues. A difference alone does not demonstrate a change in function.</p></details><details><summary>How was the graph built?</summary><p>We clustered the predicted proteins with DIAMOND and MCL and built the graph with the anvi’o pangenome graph engine. The full graph has 13,504 nodes and 11,487 links. The engine can place one gene cluster in several nodes when genomes are fragmented, so this view counts genomes by gene cluster, as in the paper. A missing link can also mean that the assembly of a modern genome ends there. Other routes are shown when they are at most ten genes long.</p></details>
+<div class="links"><a href="v3/Proteins.tsv" download>Proteins (table) ↓</a><a href="v3/Variable-positions.tsv" download>Variable positions (table) ↓</a><a href="v3/Supplementary-Data-1.zip" download>All positions and genes, Supplementary Data 1 (7.8 MB) ↓</a><a href="v3/Pangenome-graph.zip" download>Pangenome graph tables (1.2 MB) ↓</a></div></section>
+<section id="variation" class="panel" hidden><div class="duo"><div><canvas id="ring" width="1600" height="1600" aria-label="Windowed identity to bin_32, gene cluster representation and variable amino acid counts"></canvas></div>
+<div><p>Each track follows the same 381 contigs of <b>bin_32</b>. The 19 modern genomes run from the inside out in tree order, followed by <b>bin_93</b>.</p>
+<div class="key small"><div><i class="swatch spectrum"></i> Identity to bin_32, ≤95% to 100%</div><div><i class="swatch grey"></i> Less than half of unmasked bases aligned</div><div><i class="swatch blank"></i> No aligned bases</div><div><i class="swatch ochre"></i> Inner track: modern genomes with the gene cluster, 0 to 19</div><div><i class="swatch blue"></i> Variable amino acid positions per window</div><div><i class="swatch red"></i> At least one residue without a modern match</div></div>
+<p class="small">Click the circle or step through the windows. Each one spans 500 bp or ends with its contig.</p>
+<div class="row controls"><label>Track <select id="track"></select></label><div><button id="prev" aria-label="Previous window">←</button> <input id="win" type="number" min="1" max="3815" value="1" aria-label="Window number"> / 3,815 <button id="next" aria-label="Next window">→</button></div></div>
+<div id="window" aria-live="polite"></div></div></div>
+<p id="coverage"></p></section>
+<section id="genomes" class="panel" hidden>
+<div class="duo assembly" id="assembly"></div>
+<div id="damage" class="row controls"><h3>Terminal DNA damage</h3>
+<label>Comparison <select id="approach">
+<option value="amber_interior">Assembly libraries, AMBER</option>
+<option value="internal">Matched libraries, interior consensus</option>
+<option value="heldout">Matched libraries, held-out library</option>
+<option value="polished">Matched libraries, polished reference</option>
+<option value="raw">Matched libraries, unpolished reference</option>
+</select></label>
+<label>Long extraction <select id="library"><option value="pool">Pooled</option><option>S13</option><option>S16</option><option>S17</option></select></label></div>
+<p class="small" id="method"></p>
+<div class="duo" id="smileys"></div>
+<div class="row small"><label>Position from each end &nbsp; <input id="rank" type="range" min="1" max="25" value="1"> <output id="rankvalue" for="rank">1</output></label>
+<button id="saveplots">Save both plots (SVG) ↓</button><a href="v3/Damage-profiles.tsv" download>All profiles ↓</a><a href="v3/Smiley.pdf" target="_blank" rel="noopener">Matched controls (PDF) ↓</a></div>
+<details><summary>Compare the pooled controls</summary><div id="methodtable" class="scroll"></div><p>Each row uses the same long-extraction libraries for both target genomes. The number of eligible ends changes with the reference. Masking can exclude mismatch observations.</p></details>
+<details><summary>AMBER terminal counts by library</summary><div id="controls" class="scroll"></div><p>AMBER interior calibration. The pooled row sums S13, S16 and S17 before calculating percentages. The same three libraries also contribute to the matched controls.</p></details>
+<details id="fits"><summary>Fitted damage by library</summary>
+<div id="amplitudes" class="scroll"></div>
+<p>AMBER fits separate curves to the two fragment ends. The co-assembly shares a genotype across libraries. Each library keeps its own damage fit. The plotted frequencies use an independent estimate of the reference base from fragment interiors.</p>
+<p id="sensitivity"></p><a href="v3/sup_table_26.xlsx" download>Supplementary Table 26: models and contigs ↓</a> &nbsp; <a href="v3/Table-26-data.zip" download>Source tables ↓</a></details>
+<details id="contig-damage"><summary>Damage on contigs encoding the focal proteins</summary><div id="focal" class="scroll"></div><p>These are the contigs with focal gene annotations for the selected comparison. An asterisk indicates a partial prediction. Small counts give imprecise frequencies. A dash means no eligible observations.</p></details>
+<details><summary>Methods and assembly statistics</summary><p>Both downloads are the original polished consensus sequences used for the tree. The 119_50 MAG comes from the original extraction. The co-assembly uses unmerged pairs from long extractions S13, S16 and S17. The extended bin_93 has additional recruited contigs and is excluded from the comparisons here.</p>
+<p>The length charts accumulate the largest contigs first. N50 is the length of the contig that brings the cumulative span to half of the assembly. GC content excludes Ns. CheckM2 estimates completeness and contamination.</p>
+<p>The curves show the fraction of eligible cytosines observed as thymine at the 5′ end and guanines observed as adenine at the 3′ end. Counts pool eligible observations, with the first position at each outer end. The inner control pools positions 11–15. These frequencies do not date the genomes.</p>
+<p>AMBER used the assignment mappings with ZP ≥0.9 and MAPQ thresholds of 30 for 119_50 and 0 for the co-assembly. The matched controls instead use direct, duplicate-marked mappings to each original genome. Many pairs can map to both genomes. The interior consensus requires three or more observations, at least 80% agreement and base quality ≥30, excluding the terminal 15 bases.</p>
+<a href="v3/Contig-stats.tsv" download>Download the 870 contig records ↓</a></details>
+</section>
+<section id="names" class="panel" hidden><h2>Genome names</h2><p>This site and the paper use short names for the genomes. The table gives the original name and source of each one, as in Supplementary Table 28.</p>
+<div class="scroll"><table class="names"><thead><tr><th>Name</th><th>Genome or source</th><th>Region</th><th>Source</th><th>BioSample</th><th>Experimental treatment</th></tr></thead><tbody>
+<tr><td>A01</td><td>3300025461_7</td><td>Alaska</td><td>GEM via IMG 3300025461</td><td><a href="https://www.ncbi.nlm.nih.gov/biosample/SAMN05421611">SAMN05421611</a></td><td>None recorded</td></tr>
+<tr><td>A02</td><td>spire_mag_00721188</td><td>Alaska</td><td>SPIRE</td><td><a href="https://www.ncbi.nlm.nih.gov/biosample/SAMN05422028">SAMN05422028</a></td><td>Incubation</td></tr>
+<tr><td>A03</td><td>SRR3989254rbin.31</td><td>Alaska</td><td>SRR</td><td><a href="https://www.ncbi.nlm.nih.gov/biosample/SAMN05422267">SAMN05422267</a></td><td>Incubation</td></tr>
+<tr><td>A04</td><td>SRR3989239rbin.28</td><td>Alaska</td><td>SRR</td><td><a href="https://www.ncbi.nlm.nih.gov/biosample/SAMN05422033">SAMN05422033</a></td><td>None recorded</td></tr>
+<tr><td>A05</td><td>spire_mag_00720297</td><td>Alaska</td><td>SPIRE</td><td><a href="https://www.ncbi.nlm.nih.gov/biosample/SAMN05422056">SAMN05422056</a></td><td>None recorded</td></tr>
+<tr><td>A06</td><td>spire_mag_01821917</td><td>Alaska</td><td>SPIRE</td><td><a href="https://www.ncbi.nlm.nih.gov/biosample/SAMN05518410">SAMN05518410</a></td><td>None recorded</td></tr>
+<tr><td>A07</td><td>spire_mag_00720957</td><td>Alaska</td><td>SPIRE</td><td><a href="https://www.ncbi.nlm.nih.gov/biosample/SAMN05422070">SAMN05422070</a></td><td>None recorded</td></tr>
+<tr><td>A08</td><td>spire_mag_00722579</td><td>Alaska</td><td>SPIRE</td><td><a href="https://www.ncbi.nlm.nih.gov/biosample/SAMN05422026">SAMN05422026</a></td><td>Incubation</td></tr>
+<tr><td>A09</td><td>spire_mag_00719680</td><td>Alaska</td><td>SPIRE</td><td><a href="https://www.ncbi.nlm.nih.gov/biosample/SAMN05422036">SAMN05422036</a></td><td>None recorded</td></tr>
+<tr><td>A10</td><td>spire_mag_00720195</td><td>Alaska</td><td>SPIRE</td><td><a href="https://www.ncbi.nlm.nih.gov/biosample/SAMN05421714">SAMN05421714</a></td><td>Incubation</td></tr>
+<tr><td>A11</td><td>spire_mag_00720716</td><td>Alaska</td><td>SPIRE</td><td><a href="https://www.ncbi.nlm.nih.gov/biosample/SAMN05422069">SAMN05422069</a></td><td>None recorded</td></tr>
+<tr><td>A12</td><td>SRR3985527rbin.13</td><td>Alaska</td><td>SRR</td><td><a href="https://www.ncbi.nlm.nih.gov/biosample/SAMN05422055">SAMN05422055</a></td><td>None recorded</td></tr>
+<tr><td>A13</td><td>SRR5665647rbin.3</td><td>Alaska</td><td>SRR</td><td><a href="https://www.ncbi.nlm.nih.gov/biosample/SAMN06343936">SAMN06343936</a></td><td>None recorded</td></tr>
+<tr><td>A14</td><td>SRR5674476rbin.3</td><td>Alaska</td><td>SRR</td><td><a href="https://www.ncbi.nlm.nih.gov/biosample/SAMN06343940">SAMN06343940</a></td><td>None recorded</td></tr>
+<tr><td>A15</td><td>SRR12756231bin.4</td><td>Alaska</td><td>SRR</td><td><a href="https://www.ncbi.nlm.nih.gov/biosample/SAMN16293036">SAMN16293036</a></td><td>Rainfall mesocosm</td></tr>
+<tr><td>A16</td><td>SOIL100000032</td><td>Alaska</td><td>SOIL</td><td><a href="https://www.ncbi.nlm.nih.gov/biosample/SAMN16293039">SAMN16293039</a></td><td>Rainfall mesocosm</td></tr>
+<tr><td>CH1</td><td>SRR10489834bin.17</td><td>Chersky</td><td>SRR</td><td><a href="https://www.ncbi.nlm.nih.gov/biosample/SAMN13241871">SAMN13241871</a></td><td>Drainage treatment unknown</td></tr>
+<tr><td>TP1</td><td>GCA054338395</td><td>Tibetan Plateau</td><td>NCBI assembly</td><td><a href="https://www.ncbi.nlm.nih.gov/biosample/SAMN51880239">SAMN51880239</a></td><td>Incubation</td></tr>
+<tr><td>TP2</td><td>GCA054338475</td><td>Tibetan Plateau</td><td>NCBI assembly</td><td><a href="https://www.ncbi.nlm.nih.gov/biosample/SAMN51880236">SAMN51880236</a></td><td>Incubation</td></tr>
+<tr><td>bin_32</td><td>119_50</td><td>Kap København</td><td>This study</td><td>–</td><td>–</td></tr>
+<tr><td>bin_93</td><td>119_51, 119_52 and 119_50</td><td>Kap København</td><td>This study</td><td>–</td><td>–</td></tr>
+<tr><td>Outgroup</td><td>GCA_963719035.1</td><td>Outgroup</td><td>NCBI outgroup</td><td>–</td><td>–</td></tr>
+</tbody></table></div><p><a href="v3/Genome-names.tsv" download>Genome names ↓</a></p><h2>Files</h2><div id="files" class="links"></div><p class="small">The <a href="../catalog.json">list of files</a> defines every column. Scripts and AI agents can start with the <a href="../llms.txt">guide to the data</a>.</p></section>
+</div>
+<section id="community" hidden>
+<div id="archive"><div class="row heading"><h1>Genome catalogue</h1><div class="links"><a href="v3/sup_table_7.xlsx" download>Workbook ↓</a><a href="v3/Community.tsv" download>Data table ↓</a><a href="v3/Bin-damage.tsv" download>Damage by position ↓</a><button type="button" id="bundle">Download FASTAs ↓</button></div>
+  </div>
+  <p>All 185 bins from two assemblies, as in Supplementary Table 19: the original 119_50 assembly and the co-assembly of unmerged read pairs from the long DNA extractions S13, S16 and S17 (samples 119_51, 119_52 and 119_50). Each assembly has its own bin numbers. The FASTA files are unpolished.</p>
+  <div id="assemblies" role="group" aria-label="Assembly">
+    <button type="button" data-group="119_50">119_50 (53)</button>
+    <button type="button" data-group="long_unmerged">Long DNA co-assembly (132)</button>
+  </div>
+  <p id="runSummary" aria-live="polite"></p>
+  <p class="small">Small plots show <b class="ct-end">5′ C→T</b> (left) and <b class="ga-end">3′ G→A</b> (right) mismatches over the 15 positions nearest each fragment end. All bins share the same 0–50% scale. Within each quality group, bins are sorted by the mean of the two frequencies at the first position.</p>
+  <div class="browse">
+    <div class="browse-list">
+      <div class="row find">
+        <input id="search" type="search" placeholder="Find a taxon or bin" aria-label="Search community catalogue">
+        <button id="filters" aria-expanded="false" aria-controls="filterset">Filters</button>
+        <select id="order" aria-label="Sort catalogue by"><option value="quality">Quality, then damage</option><option value="damage">Damage</option><option value="completeness">Completeness</option><option value="contamination">Contamination</option><option value="size">Size</option><option value="n50">N50</option><option value="bin">Bin number</option></select>
+      </div>
+      <div id="filterset" hidden>
+        <label>Quality<select id="quality"><option value="">All</option><option value="High">≥90% and &lt;5%</option><option value="Medium">≥50% and &lt;10% only</option><option value="Below">Below thresholds</option></select></label>
+        <label>Damage class<select id="status"><option value="">All</option><option value="ancient">Ancient</option><option value="modern">Modern</option><option value="mixed">Mixed</option></select></label>
+        <button id="clear">Reset</button>
+      </div>
+      <div class="small" id="matches" aria-live="polite"></div>
+      <div id="catalogue"></div>
+    </div>
+    <aside id="record" aria-label="Selected genome"></aside>
+  </div>
+  <details><summary>Quality thresholds and damage classes</summary>
+    <p>CheckM2 selected a completeness model for each unpolished bin. Of 185 bins, 84 had ≥50% completeness and &lt;10% contamination. These include 41 with ≥90% completeness and &lt;5% contamination. The two assemblies share a sediment source, so these counts cannot be interpreted as numbers of distinct populations.</p>
+    <p>The observed values are the fractions of terminal C and G bases read as T and A, respectively. Amplitudes are fitted by AMBER. Its damage classes describe read patterns and do not establish an age. The two <i>Methanoflorens</i> genomes also have separate <a href="#damage">damage profiles</a>.</p>
+  </details>
+</div>
+</section>
+</main><footer><a href="../">← Kap København</a><a href="#figure"><i>Methanoflorens</i></a></footer></body></html>

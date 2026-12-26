@@ -1,7 +1,7 @@
 // ========== SUNBURST VISUALIZATION ==========
-import { state, domainColors } from './state.js?v=83';
-import { fmt } from './utils.js?v=83';
-import { updateFilterBar, closeTaxonomyOverlay } from './ui.js?v=83';
+import { state, domainColors } from './state.js?v=116';
+import { fmt } from './utils.js?v=116';
+import { updateFilterBar, closeTaxonomyOverlay } from './ui.js?v=116';
 
 export function updateFilterIndicator() {
     const centerBackBtn = document.getElementById('center-back-btn');
@@ -42,8 +42,8 @@ export async function navigateToFilterLevel(index) {
         state.filters.search = '';
     }
 
-    const { applyFilters } = await import('./data.js?v=83');
-    const { renderTable } = await import('./table.js?v=83');
+    const { applyFilters } = await import('./data.js?v=116');
+    const { renderTable } = await import('./table.js?v=116');
 
     updateFilterIndicator();
     applyFilters();
@@ -60,8 +60,8 @@ export async function goBackOneLevel() {
             state.filters.search = '';
         }
 
-        const { applyFilters } = await import('./data.js?v=83');
-        const { renderTable } = await import('./table.js?v=83');
+        const { applyFilters } = await import('./data.js?v=116');
+        const { renderTable } = await import('./table.js?v=116');
 
         updateFilterIndicator();
         applyFilters();
@@ -74,8 +74,8 @@ export async function clearAllFilters() {
     state.filterPath = [];
     state.filters.search = '';
 
-    const { applyFilters } = await import('./data.js?v=83');
-    const { renderTable } = await import('./table.js?v=83');
+    const { applyFilters } = await import('./data.js?v=116');
+    const { renderTable } = await import('./table.js?v=116');
 
     // Reset zoom to root
     currentFocus = currentRoot;
@@ -223,7 +223,7 @@ export function renderSunburst(root) {
 
         // If clicking a leaf, select reference instead of zooming
         if (p.data && p.data.data) {
-            const { selectReference } = await import('./actions.js?v=83');
+            const { selectReference } = await import('./actions.js?v=116');
             selectReference(p.data.data.id);
             closeTaxonomyOverlay();
             return;
@@ -259,8 +259,8 @@ export function renderSunburst(root) {
             .attr('r', p.depth === 0 ? 0 : centerPadding);
 
         // Update filter state
-        const { applyFilters } = await import('./data.js?v=83');
-        const { renderTable } = await import('./table.js?v=83');
+        const { applyFilters } = await import('./data.js?v=116');
+        const { renderTable } = await import('./table.js?v=116');
 
         if (p === root || p.data.name === 'root') {
             state.filterPath = [];
@@ -340,8 +340,8 @@ function updateBreadcrumb(d) {
                 state.filterPath = ancestors.slice(0, index + 1);
                 state.filters.search = taxon;
 
-                const { applyFilters } = await import('./data.js?v=83');
-                const { renderTable } = await import('./table.js?v=83');
+                const { applyFilters } = await import('./data.js?v=116');
+                const { renderTable } = await import('./table.js?v=116');
 
                 updateFilterIndicator();
                 applyFilters();

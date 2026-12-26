@@ -1,9 +1,11 @@
 // ========== MAIN APPLICATION ENTRY POINT ==========
-import { initDuckDB, loadSamples } from './data.js?v=83';
-import { setupEventListeners } from './ui.js?v=83';
-import { goBackOneLevel, clearAllFilters, navigateToFilterLevel } from './sunburst.js?v=83';
-import { state, domainColors } from './state.js?v=83';
-import { convertResults, cleanName, getStatus, pct, fmt } from './utils.js?v=83';
+import { initDuckDB, loadSamples } from './data.js?v=116';
+import { setupEventListeners } from './ui.js?v=116';
+import { goBackOneLevel, clearAllFilters, navigateToFilterLevel } from './sunburst.js?v=116';
+import { setupPlot } from './plot.js?v=116';
+import { setupCompareTaxa, openComparePanel } from './compare.js?v=116';
+import { state, domainColors } from './state.js?v=116';
+import { convertResults, cleanName, getStatus, pct, fmt } from './utils.js?v=116';
 
 // Make navigation functions globally accessible for onclick handlers
 window.goBackOneLevel = goBackOneLevel;
@@ -49,115 +51,41 @@ function setupResizeHandle() {
 
 // ========== COMPARE SAMPLES OVERLAY ==========
 function setupCompareSamplesOverlay() {
-    const compareBtn = document.getElementById('compare-samples-btn');
-    const compareTaxaBtn = document.getElementById('compare-taxa-btn');
-    const overlay = document.getElementById('compare-overlay');
-    const closeBtn = document.getElementById('compare-close');
-
-    if (!compareBtn || !overlay) return;
-
-    compareBtn.addEventListener('click', openCompareSamplesOverlay);
-
-    if (compareTaxaBtn) {
-        compareTaxaBtn.addEventListener('click', async () => {
-            const { openComparePanel } = await import('./compare.js?v=84');
-            openComparePanel();
-        });
-    }
-
-    if (closeBtn) {
-        closeBtn.addEventListener('click', closeCompareOverlay);
-    }
-
-    overlay.addEventListener('click', (e) => {
-        if (e.target === overlay) closeCompareOverlay();
-    });
-
-    document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && overlay.classList.contains('open')) {
-            closeCompareOverlay();
-        }
-    });
+    setupPlot();
+    setupCompareTaxa();
+    const win = document.getElementById('samples-window');
+    document.getElementById('compare-samples-btn').addEventListener('click', openCompareSamplesOverlay);
+    document.getElementById('compare-taxa-btn').addEventListener('click', openComparePanel);
+    document.getElementById('samples-close').addEventListener('click', closeCompareOverlay);
+    document.getElementById('samples-clear').addEventListener('click', () => window.clearCompareFilter());
+    win.addEventListener('click', (e) => { if (e.target === win) closeCompareOverlay(); });
+    document.querySelectorAll('#samples-show button').forEach(b => b.addEventListener('click', () => {
+        compareTaxaFilterMode = b.dataset.filter;
+        refreshAllTaxaLists();
+    }));
 }
 
 function closeCompareOverlay() {
-    const overlay = document.getElementById('compare-overlay');
-    if (overlay) {
-        overlay.classList.remove('open');
-        document.body.style.overflow = '';
-    }
+    document.getElementById('samples-window').close();
 }
 
 function openCompareSamplesOverlay() {
-    const overlay = document.getElementById('compare-overlay');
-    const grid = document.getElementById('compare-sunburst-grid');
-    const subtitle = document.getElementById('compare-subtitle');
-    const filterInfo = document.getElementById('compare-filter-info');
-
-    if (!overlay || !grid) return;
-
-    // Reset filtered state when opening fresh
+    const win = document.getElementById('samples-window');
+    const samples = [...state.selectedSamples];
     currentFilteredDataMap = null;
-    isCompareFiltered = false;
-    currentFilteredTaxonName = '';
     compareTaxaFilterMode = 'all';
-
-    const selectedSamples = state.selectedSamples || [];
-
-    // Reset filter info with taxa filter buttons
-    if (filterInfo) {
-        filterInfo.innerHTML = `
-            <div class="compare-taxa-filter" id="compare-taxa-filter">
-                <span class="filter-label">Show taxa:</span>
-                <button class="taxa-filter-btn active" data-filter="all">All</button>
-                <button class="taxa-filter-btn" data-filter="shared">
-                    <span class="filter-dot shared"></span>Shared
-                    <span class="filter-count" id="shared-count">0</span>
-                </button>
-                <button class="taxa-filter-btn" data-filter="unique">
-                    <span class="filter-dot unique"></span>Unique
-                    <span class="filter-count" id="unique-count">0</span>
-                </button>
-            </div>
-            <span class="compare-hint">Click sunburst to filter by taxonomy</span>
-        `;
-        setupTaxaFilterButtons();
-    }
-
-    if (selectedSamples.length === 0) {
-        subtitle.textContent = 'Select samples in the sidebar first';
-        grid.innerHTML = `
-            <div class="compare-empty-state">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:48px;height:48px;color:var(--text-tertiary)">
-                    <circle cx="6" cy="12" r="4"/>
-                    <circle cx="18" cy="12" r="4"/>
-                    <path d="M10 12h4" stroke-dasharray="2 2"/>
-                </svg>
-                <h3>No samples selected</h3>
-                <p>Use the checkboxes in the sidebar to select samples for comparison</p>
-            </div>
-        `;
-    } else {
-        subtitle.textContent = `Comparing ${selectedSamples.length} sample${selectedSamples.length > 1 ? 's' : ''}`;
-        renderCompareSunbursts(selectedSamples);
-    }
-
-    overlay.classList.add('open');
-    document.body.style.overflow = 'hidden';
+    win.classList.toggle('none', !samples.length);
+    document.getElementById('samples-count').textContent = samples.length ? `${samples.length} sample${samples.length > 1 ? 's' : ''}` : '';
+    win.classList.toggle('single', samples.length === 1); // nothing to share
+    renderCompareSunbursts(samples);
+    refreshAllTaxaLists();
+    if (!win.open) win.showModal();
+    win.scrollTop = 0;
 }
 
 // Store all compare sunbursts for linked interactions
 const compareSunbursts = [];
-
-// Toggle taxa list expansion
-window.toggleTaxaList = function(header) {
-    const toggle = header.querySelector('.taxa-list-toggle');
-    const content = header.nextElementSibling;
-    if (toggle && content) {
-        toggle.classList.toggle('expanded');
-        content.classList.toggle('expanded');
-    }
-};
+let compareTurn = 0; // ignores samples still loading from an earlier opening
 
 // Calculate which taxa appear in multiple samples
 // Can pass filteredDataMap to use filtered data instead of full data
@@ -190,29 +118,7 @@ function getCommonTaxaAcrossSamples(filteredDataMap = null) {
 // Store current filtered data for common taxa calculation
 let currentFilteredDataMap = null;
 
-// Track if compare view is in filtered state
-let isCompareFiltered = false;
-let currentFilteredTaxonName = '';
-
-// Track taxa filter mode: 'all', 'shared', 'unique'
 let compareTaxaFilterMode = 'all';
-
-// Setup taxa filter buttons event listeners
-function setupTaxaFilterButtons() {
-    const container = document.getElementById('compare-taxa-filter');
-    if (!container) return;
-
-    container.querySelectorAll('.taxa-filter-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-            // Update active state
-            container.querySelectorAll('.taxa-filter-btn').forEach(b => b.classList.remove('active'));
-            btn.classList.add('active');
-
-            compareTaxaFilterMode = btn.dataset.filter;
-            refreshAllTaxaLists();
-        });
-    });
-}
 
 // Update shared/unique counts in the filter buttons
 function updateTaxaCounts() {
@@ -240,109 +146,53 @@ function updateTaxaCounts() {
 
 // Refresh all taxa lists with current filter mode
 function refreshAllTaxaLists() {
+    updateTaxaCounts();
+    document.querySelectorAll('#samples-show button').forEach(b => b.setAttribute('aria-pressed', b.dataset.filter === compareTaxaFilterMode));
+    const clear = document.getElementById('samples-clear');
+    clear.hidden = !currentFilteredDataMap;
+    const shared = getCommonTaxaAcrossSamples(currentFilteredDataMap);
     compareSunbursts.forEach(sb => {
-        const taxaListEl = document.getElementById(`compare-taxa-${sb.index}`);
-        if (taxaListEl && sb.data) {
-            const dataToUse = currentFilteredDataMap ? currentFilteredDataMap.get(sb.sample) : sb.data;
-            const sortedData = [...(dataToUse || sb.data)].sort((a, b) => (b.damage || 0) - (a.damage || 0));
-            // Pass more data when filtering so we can find enough matching taxa
-            const passCount = compareTaxaFilterMode === 'all' ? 8 : sortedData.length;
-            renderTaxaList(taxaListEl, sortedData.slice(0, passCount), sortedData.length, sb.sample, isCompareFiltered);
-        }
+        const own = currentFilteredDataMap?.get(sb.sample) || sb.data;
+        sb.stats = `${fmt(own.filter(d => getStatus(d) === 'damaged').length)} of ${fmt(own.length)} taxa damaged`;
+        document.getElementById(`compare-stats-${sb.index}`).textContent = sb.stats;
+        sb.centerEl.innerHTML = `<b>${fmt(own.length)}</b><span>${own.length === 1 ? 'taxon' : 'taxa'}</span>`;
+        renderTaxaList(document.getElementById(`compare-taxa-${sb.index}`), own, sb.sample, shared);
     });
 }
 
 function renderCompareSunbursts(samples) {
-    const grid = document.getElementById('compare-sunburst-grid');
-    if (!grid) return;
-
-    grid.innerHTML = '';
-    compareSunbursts.length = 0; // Clear previous
-
-    // Adjust grid columns
-    if (samples.length <= 2) {
-        grid.style.gridTemplateColumns = samples.length === 1 ? '1fr' : 'repeat(2, 1fr)';
-    } else {
-        grid.style.gridTemplateColumns = 'repeat(2, 1fr)';
-    }
-
-    samples.forEach((sample, i) => {
-        const item = document.createElement('div');
-        item.className = 'compare-sunburst-item';
-        item.innerHTML = `
-            <div class="compare-sunburst-header">
-                <h4>${sample}</h4>
-                <span class="compare-sample-stats" id="compare-stats-${i}">Loading...</span>
-            </div>
-            <div class="compare-sunburst-content">
-                <div class="compare-sunburst-svg" id="compare-svg-container-${i}"></div>
-                <div class="compare-sunburst-center" id="compare-center-${i}">
-                    <h5>...</h5>
-                    <span>loading</span>
-                </div>
-            </div>
-            <div class="compare-taxa-list" id="compare-taxa-${i}">
-                <div class="taxa-loading">Loading taxa...</div>
-            </div>
-        `;
-        grid.appendChild(item);
-
-        // Load data for this sample
-        loadSampleData(sample, i);
-    });
+    const grid = document.getElementById('samples-grid');
+    const turn = ++compareTurn;
+    compareSunbursts.length = 0;
+    grid.innerHTML = samples.map((sample, i) => `
+        <section>
+            <h3>${sample}</h3>
+            <p class="sample-line" id="compare-stats-${i}">Loading</p>
+            <div class="sample-rings"><div id="compare-svg-container-${i}"></div><div class="sample-centre" id="compare-center-${i}"></div></div>
+            <div id="compare-taxa-${i}"></div>
+        </section>`).join('');
+    samples.forEach((sample, i) => loadSampleData(sample, i, turn));
 }
 
-async function loadSampleData(sample, index) {
+async function loadSampleData(sample, index, turn) {
     if (!state.conn) return;
-
     try {
-        const result = await state.conn.query(`
+        const data = convertResults(await state.conn.query(`
             SELECT * FROM meta
             WHERE sample = '${sample.replace(/'/g, "''")}'
               AND (domain = 'd__Bacteria' OR domain = 'd__Archaea')
             ORDER BY damage DESC
-        `);
-
-        const data = convertResults(result);
-
-        const statsEl = document.getElementById(`compare-stats-${index}`);
-        const taxaListEl = document.getElementById(`compare-taxa-${index}`);
-        const centerEl = document.getElementById(`compare-center-${index}`);
-        const svgContainer = document.getElementById(`compare-svg-container-${index}`);
-
-        if (data.length === 0) {
-            if (statsEl) statsEl.textContent = 'No data';
-            if (taxaListEl) taxaListEl.innerHTML = '<div class="taxa-empty">No taxa found</div>';
-            if (centerEl) centerEl.innerHTML = '<h5>0</h5><span>taxa</span>';
+        `));
+        if (turn !== compareTurn) return;
+        if (!data.length) {
+            document.getElementById(`compare-stats-${index}`).textContent = 'No taxa found';
             return;
         }
-
-        // Stats
-        const damagedCount = data.filter(d => d.damage >= 0.11 && d.significance >= 2 && d.n_reads >= 100).length;
-
-        if (statsEl) {
-            statsEl.innerHTML = `<span class="stat-damaged">${damagedCount}</span> / ${data.length}`;
-        }
-
-        if (centerEl) {
-            centerEl.innerHTML = `<h5>${data.length}</h5><span>taxa</span>`;
-        }
-
-        // Render sunburst
-        if (svgContainer) {
-            renderMiniSunburst(svgContainer, data, index, sample, centerEl);
-        }
-
-        // Render taxa list
-        if (taxaListEl) {
-            renderTaxaList(taxaListEl, data.slice(0, 8), data.length, sample);
-        }
-
-        // Update shared/unique counts after each sample loads
-        updateTaxaCounts();
-
+        renderMiniSunburst(document.getElementById(`compare-svg-container-${index}`), data, index, sample, document.getElementById(`compare-center-${index}`));
+        refreshAllTaxaLists();
     } catch (err) {
         console.error('Error loading sample data:', err);
+        if (turn === compareTurn) document.getElementById(`compare-stats-${index}`).textContent = 'Could not load this sample';
     }
 }
 
@@ -424,33 +274,9 @@ function renderMiniSunburst(container, data, index, sample, centerEl) {
         .attr('d', d => arc(d))
         .style('cursor', 'pointer')
         .on('mouseover', function(event, d) {
-            if (!arcVisible(d.current)) return;
-            // Highlight in ALL sunbursts
-            highlightTaxonInAllSunbursts(d.data.name);
-
-            if (centerEl) {
-                const name = d.data.name ? d.data.name.replace(/^[dpcofgs]__/, '') : '';
-                centerEl.innerHTML = `
-                    <h5 title="${name}">${name.length > 10 ? name.slice(0, 8) + '..' : name}</h5>
-                    <span>${fmt(d.value)} reads</span>
-                `;
-            }
+            if (arcVisible(d.current)) highlightTaxonInAllSunbursts(d.data.name);
         })
-        .on('mouseout', function() {
-            resetAllSunburstHighlights();
-            if (centerEl) {
-                if (isCompareFiltered) {
-                    // Restore filtered text
-                    const displayName = currentFilteredTaxonName.length > 8
-                        ? currentFilteredTaxonName.slice(0, 6) + '..'
-                        : currentFilteredTaxonName;
-                    centerEl.innerHTML = `<h5>${displayName}</h5><span>filtered</span>`;
-                } else {
-                    // Reset to total count
-                    centerEl.innerHTML = `<h5>${data.length}</h5><span>taxa</span>`;
-                }
-            }
-        })
+        .on('mouseout', resetAllSunburstHighlights)
         .on('click', function(event, p) {
             event.stopPropagation();
 
@@ -497,14 +323,16 @@ function zoomAllSunbursts(targetNode) {
     compareSunbursts.forEach(sb => {
         // Find equivalent node in this sunburst's hierarchy
         const targetName = targetNode.data.name;
-        let p = sb.root;
+        let p = sb.root, found = targetName === 'root';
 
         if (targetName !== 'root') {
             // Find node with same name
             sb.root.each(d => {
-                if (d.data.name === targetName) p = d;
+                if (d.data.name === targetName) { p = d; found = true; }
             });
         }
+
+        sb.g.node().closest('.sample-rings').classList.toggle('absent', !found);
 
         sb.root.each(d => d.target = {
             x0: Math.max(0, Math.min(1, (d.x0 - p.x0) / (p.x1 - p.x0))) * 2 * Math.PI,
@@ -530,37 +358,24 @@ function zoomAllSunbursts(targetNode) {
         sb.parent.datum(p.parent || sb.root);
         sb.parent.transition(t)
             .attr('r', p.depth === 0 ? 0 : sb.centerPadding);
-
-        // Update center
-        if (sb.centerEl) {
-            const name = p.data.name === 'root' ? sb.data.length : p.data.name.replace(/^[dpcofgs]__/, '');
-            sb.centerEl.innerHTML = `<h5>${typeof name === 'number' ? name : (name.length > 8 ? name.slice(0, 6) + '..' : name)}</h5><span>${typeof name === 'number' ? 'taxa' : 'click center'}</span>`;
-        }
     });
 
     // Update filter
     if (targetNode.data.name !== 'root') {
         filterByTaxon(targetNode.data.name);
     } else {
-        window.clearCompareFilter();
+        window.clearCompareFilter(false);
     }
 }
 
 // Highlight a taxon across all compare sunbursts
 function highlightTaxonInAllSunbursts(taxonName) {
     compareSunbursts.forEach(sb => {
-        sb.paths.attr('fill-opacity', d => {
-            if (!sb.arcVisible(d.current)) return 0;
-            // Check if this node or any ancestor matches
-            let node = d;
-            while (node) {
-                if (node.data.name === taxonName) return 1;
-                node = node.parent;
-            }
-            const ancestors = d.ancestors().map(a => a.data.name);
-            if (ancestors.includes(taxonName)) return 1;
-            return 0.3;
-        });
+        sb.paths.attr('fill-opacity', d => !sb.arcVisible(d.current) ? 0
+            : d.ancestors().some(a => a.data.name === taxonName) ? 1 : 0.25);
+        const node = sb.root.find(d => d.data.name === taxonName);
+        document.getElementById(`compare-stats-${sb.index}`).textContent =
+            `${cleanName(taxonName) || taxonName}, ${node ? `${fmt(node.value)} reads` : 'not found'}`;
     });
 }
 
@@ -568,67 +383,21 @@ function highlightTaxonInAllSunbursts(taxonName) {
 function resetAllSunburstHighlights() {
     compareSunbursts.forEach(sb => {
         sb.paths.attr('fill-opacity', d => sb.arcVisible(d.current) ? 0.85 : 0);
+        document.getElementById(`compare-stats-${sb.index}`).textContent = sb.stats;
     });
 }
 
-function renderTaxaList(container, taxa, totalCount, sample, isExpanded = false) {
-    // Calculate which taxa are common across samples (use filtered data if available)
-    const commonTaxa = getCommonTaxaAcrossSamples(currentFilteredDataMap);
-
-    // Filter taxa based on current filter mode
-    let filteredTaxa = taxa;
-    if (compareTaxaFilterMode === 'shared') {
-        filteredTaxa = taxa.filter(t => {
-            const taxonName = cleanName(t.species) || cleanName(t.genus);
-            return taxonName && commonTaxa.has(taxonName);
-        });
-    } else if (compareTaxaFilterMode === 'unique') {
-        filteredTaxa = taxa.filter(t => {
-            const taxonName = cleanName(t.species) || cleanName(t.genus);
-            return !taxonName || !commonTaxa.has(taxonName);
-        });
-    }
-
-    const displayCount = compareTaxaFilterMode === 'all' ? totalCount : filteredTaxa.length;
-    const filterLabel = compareTaxaFilterMode === 'all' ? 'Top by Damage' :
-                        compareTaxaFilterMode === 'shared' ? 'Shared Taxa' : 'Unique Taxa';
-
-    container.innerHTML = `
-        <div class="taxa-list-header" onclick="toggleTaxaList(this)">
-            <span class="taxa-list-toggle ${isExpanded ? 'expanded' : ''}">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="12" height="12">
-                    <polyline points="6 9 12 15 18 9"/>
-                </svg>
-            </span>
-            <span>${filterLabel}</span>
-            <span class="taxa-list-count">${displayCount}</span>
-        </div>
-        <div class="taxa-list-content ${isExpanded ? 'expanded' : ''}">
-            <div class="taxa-list-items">
-                ${filteredTaxa.length === 0 ? '<div class="taxa-empty-filter">No taxa match filter</div>' : filteredTaxa.sort((a, b) => (b.damage || 0) - (a.damage || 0)).slice(0, 8).map(t => {
-                    const status = getStatus(t);
-                    const speciesName = cleanName(t.species);
-                    const genusName = cleanName(t.genus);
-                    const displayName = speciesName || genusName || t.reference;
-                    const taxonName = speciesName || genusName || '';
-                    const taxonLevel = speciesName ? 'species' : (genusName ? 'genus' : 'reference');
-
-                    // Check if this taxon is common (in multiple samples) or unique
-                    const isCommon = taxonName && commonTaxa.has(taxonName);
-                    const commonClass = isCommon ? 'common-taxon' : 'unique-taxon';
-
-                    return `
-                        <div class="taxa-list-item ${status} ${commonClass}" data-id="${t.id}" data-sample="${sample}" data-taxon="${taxonName}" data-level="${taxonLevel}">
-                            <span class="taxa-name" title="${displayName}">${displayName}</span>
-                            ${isCommon ? '<span class="common-badge" title="Present in multiple samples">●</span>' : ''}
-                            <span class="taxa-damage">${pct(t.damage)}%</span>
-                        </div>
-                    `;
-                }).join('')}
-            </div>
-            ${displayCount > 8 ? `<div class="taxa-list-more">+${displayCount - 8} more</div>` : ''}
-        </div>
-    `;
+function renderTaxaList(container, taxa, sample, shared) {
+    const name = (d) => cleanName(d.species) || cleanName(d.genus);
+    const list = taxa.filter(d => compareTaxaFilterMode === 'all' || shared.has(name(d)) === (compareTaxaFilterMode === 'shared'))
+        .sort((a, b) => (b.damage || 0) - (a.damage || 0));
+    const top = list.slice(0, 8);
+    container.innerHTML = top.length ? `
+        <div class="sample-list-head"><span>Most damaged${list.length > 8 ? `, 8 of ${fmt(list.length)}` : ''}</span><span>Damage</span></div>
+        ${top.map(d => `
+            <button type="button" class="taxa-list-item" data-id="${d.id}" data-sample="${sample}" data-taxon="${name(d) || ''}" data-level="${cleanName(d.species) ? 'species' : name(d) ? 'genus' : 'reference'}" title="${name(d) || d.reference}: compare it in these samples">
+                <i class="${shared.has(name(d)) ? 'shared' : ''}"></i><span>${name(d) || d.reference}</span><b>${pct(d.damage)}%</b>
+            </button>`).join('')}` : `<p class="sample-none">No ${compareTaxaFilterMode === 'all' ? '' : `${compareTaxaFilterMode} `}taxa here</p>`;
 
     // Click handlers - open Compare Taxa view for that taxon
     container.querySelectorAll('.taxa-list-item').forEach(item => {
@@ -641,7 +410,7 @@ function renderTaxaList(container, taxa, totalCount, sample, isExpanded = false)
                 const id = Number(item.dataset.id);
                 const sampleName = item.dataset.sample;
                 closeCompareOverlay();
-                const { selectSample, selectReference } = await import('./actions.js?v=83');
+                const { selectSample, selectReference } = await import('./actions.js?v=116');
                 if (state.currentSample !== sampleName) {
                     selectSample(sampleName);
                     setTimeout(() => selectReference(id), 500);
@@ -656,7 +425,7 @@ function renderTaxaList(container, taxa, totalCount, sample, isExpanded = false)
 
             // Close compare samples overlay and open Compare Taxa view
             closeCompareOverlay();
-            const { trackTaxonAcrossSamples } = await import('./compare.js?v=84');
+            const { trackTaxonAcrossSamples } = await import('./compare.js?v=116');
             trackTaxonAcrossSamples(taxonName, taxonLevel, selectedSamples);
         });
     });
@@ -665,13 +434,9 @@ function renderTaxaList(container, taxa, totalCount, sample, isExpanded = false)
 async function filterByTaxon(taxonName) {
     if (!taxonName || taxonName === 'root') return;
 
-    // Mark as filtered so mouseout restores filtered text
-    isCompareFiltered = true;
-    currentFilteredTaxonName = taxonName.replace(/^[dpcofgs]__/, '');
-
-    const { applyFilters } = await import('./data.js?v=83');
-    const { renderTable } = await import('./table.js?v=83');
-    const { updateFilterIndicator } = await import('./sunburst.js?v=83');
+    const { applyFilters } = await import('./data.js?v=116');
+    const { renderTable } = await import('./table.js?v=116');
+    const { updateFilterIndicator } = await import('./sunburst.js?v=116');
 
     state.filterPath = [taxonName];
     state.filters.search = taxonName;
@@ -680,133 +445,28 @@ async function filterByTaxon(taxonName) {
     applyFilters();
     renderTable();
 
-    // Update UI in compare view
-    const cleanedName = taxonName.replace(/^[dpcofgs]__/, '');
-    const searchLower = taxonName.toLowerCase();
-
-    // First, build filtered data map for all samples (needed for common taxa calculation)
-    currentFilteredDataMap = new Map();
-    compareSunbursts.forEach(sb => {
-        if (sb.data) {
-            const filteredData = sb.data.filter(d =>
-                (d.domain && d.domain.toLowerCase().includes(searchLower)) ||
-                (d.phylum && d.phylum.toLowerCase().includes(searchLower)) ||
-                (d.class_ && d.class_.toLowerCase().includes(searchLower)) ||
-                (d.order_ && d.order_.toLowerCase().includes(searchLower)) ||
-                (d.family && d.family.toLowerCase().includes(searchLower)) ||
-                (d.genus && d.genus.toLowerCase().includes(searchLower)) ||
-                (d.species && d.species.toLowerCase().includes(searchLower))
-            );
-            filteredData.sort((a, b) => (b.damage || 0) - (a.damage || 0));
-            currentFilteredDataMap.set(sb.sample, filteredData);
-        }
-    });
-
-    // Now render taxa lists with filtered data (common taxa will be calculated from filtered data)
-    compareSunbursts.forEach(sb => {
-        const taxaListEl = document.getElementById(`compare-taxa-${sb.index}`);
-        const filteredData = currentFilteredDataMap.get(sb.sample) || [];
-
-        if (taxaListEl) {
-            // Pass more data when taxa filter mode is active so we can find enough matching taxa
-            const passCount = compareTaxaFilterMode === 'all' ? 8 : filteredData.length;
-            // Render with expanded state since user is actively filtering
-            renderTaxaList(taxaListEl, filteredData.slice(0, passCount), filteredData.length, sb.sample, true);
-
-            // Update stats
-            const statsEl = document.getElementById(`compare-stats-${sb.index}`);
-            if (statsEl) {
-                const damagedCount = filteredData.filter(d => d.damage >= 0.11 && d.significance >= 2 && d.n_reads >= 100).length;
-                statsEl.innerHTML = `<span class="stat-damaged">${damagedCount}</span> / ${filteredData.length} <span style="color:var(--text-tertiary)">(filtered)</span>`;
-            }
-        }
-
-        // Update center text
-        if (sb.centerEl) {
-            sb.centerEl.innerHTML = `<h5>${cleanedName.length > 8 ? cleanedName.slice(0, 6) + '..' : cleanedName}</h5><span>filtered</span>`;
-        }
-    });
-
-    const filterInfo = document.getElementById('compare-filter-info');
-    if (filterInfo) {
-        filterInfo.innerHTML = `
-            <span>Filtered: <strong>${cleanedName}</strong></span>
-            <button class="btn-clear-filter" onclick="window.clearCompareFilter()">Clear</button>
-        `;
-    }
-
-    // Update shared/unique counts for filtered data
-    updateTaxaCounts();
+    const ranks = ['domain', 'phylum', 'class_', 'order_', 'family', 'genus', 'species', 'reference'];
+    currentFilteredDataMap = new Map(compareSunbursts.map(sb => [sb.sample, sb.data.filter(d => ranks.some(k => d[k] === taxonName))]));
+    document.getElementById('samples-clear-name').textContent = cleanName(taxonName) || taxonName;
+    refreshAllTaxaLists();
 }
 
-window.clearCompareFilter = async function() {
-    const { applyFilters } = await import('./data.js?v=83');
-    const { renderTable } = await import('./table.js?v=83');
-    const { updateFilterIndicator } = await import('./sunburst.js?v=83');
+window.clearCompareFilter = async function(zoom = true) {
+    if (zoom && compareSunbursts.length) return zoomAllSunbursts(compareSunbursts[0].root);
+    const { applyFilters } = await import('./data.js?v=116');
+    const { renderTable } = await import('./table.js?v=116');
+    const { updateFilterIndicator } = await import('./sunburst.js?v=116');
 
     state.filterPath = [];
     state.filters.search = '';
 
-    // Clear filtered state
-    isCompareFiltered = false;
-    currentFilteredTaxonName = '';
     currentFilteredDataMap = null;
 
     updateFilterIndicator();
     applyFilters();
     renderTable();
 
-    // Reset sunburst zoom to root
-    if (compareSunbursts.length > 0) {
-        zoomAllSunbursts(compareSunbursts[0].root);
-    }
-
-    // Restore original taxa lists in compare view
-    compareSunbursts.forEach(sb => {
-        const taxaListEl = document.getElementById(`compare-taxa-${sb.index}`);
-        if (taxaListEl && sb.data) {
-            // Sort by damage and render original data
-            const sortedData = [...sb.data].sort((a, b) => (b.damage || 0) - (a.damage || 0));
-            renderTaxaList(taxaListEl, sortedData.slice(0, 8), sb.data.length, sb.sample);
-
-            // Restore stats
-            const statsEl = document.getElementById(`compare-stats-${sb.index}`);
-            if (statsEl) {
-                const damagedCount = sb.data.filter(d => d.damage >= 0.11 && d.significance >= 2 && d.n_reads >= 100).length;
-                statsEl.innerHTML = `<span class="stat-damaged">${damagedCount}</span> / ${sb.data.length}`;
-            }
-        }
-
-        // Restore center text
-        if (sb.centerEl) {
-            sb.centerEl.innerHTML = `<h5>${sb.data.length}</h5><span>taxa</span>`;
-        }
-    });
-
-    const filterInfo = document.getElementById('compare-filter-info');
-    if (filterInfo) {
-        // Reset taxa filter mode
-        compareTaxaFilterMode = 'all';
-
-        // Restore taxa filter buttons
-        filterInfo.innerHTML = `
-            <div class="compare-taxa-filter" id="compare-taxa-filter">
-                <span class="filter-label">Show taxa:</span>
-                <button class="taxa-filter-btn active" data-filter="all">All</button>
-                <button class="taxa-filter-btn" data-filter="shared">
-                    <span class="filter-dot shared"></span>Shared
-                    <span class="filter-count" id="shared-count">0</span>
-                </button>
-                <button class="taxa-filter-btn" data-filter="unique">
-                    <span class="filter-dot unique"></span>Unique
-                    <span class="filter-count" id="unique-count">0</span>
-                </button>
-            </div>
-            <span class="compare-hint">Click sunburst to filter by taxonomy</span>
-        `;
-        setupTaxaFilterButtons();
-        updateTaxaCounts();
-    }
+    refreshAllTaxaLists();
 };
 
 // Initialize

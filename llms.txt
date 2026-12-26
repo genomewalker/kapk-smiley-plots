@@ -1,0 +1,69 @@
+# Kap København: ancient microbial communities
+
+> Data and interactive views for the microbial communities of the Kap København Formation, North Greenland, and for two ancient Methanoflorens genomes compared with 19 modern relatives.
+
+The pages draw their content with JavaScript. To answer a question, read the files below instead. They are plain tables that need no login or API key. [catalog.json](https://kapk.paleogenomics.eu/catalog.json) lists the same files with the meaning of every column, their size and their checksum.
+
+## Before you use the data
+
+- bin_32 and bin_93 are the two Kap København genomes. Bin numbers repeat between the two assemblies, so long_unmerged__bin_32 in the catalogue is a different genome.
+- A missing call is not a match, a difference or a gene loss. The genomes are incomplete.
+- Nucleotide identity covers only the sequence that aligns. On average, 57.9% of bin_32 aligns to each modern genome.
+- DNA damage frequencies do not date a genome. The clock models OL and L fix bin_32 at 1.92 million years, so in those models its age is an assumption and not a result.
+- Which of the two genomes is younger depends on the clock model. The probability that bin_93 is younger goes from 0.78 (prior) to 0.67 (posterior) in the main model OL, and from 0.78 to 0.93 in model L.
+- A residue without a modern match is not evidence of a change in function.
+
+## Files
+
+- [Genome names](https://kapk.paleogenomics.eu/mags/v3/Genome-names.tsv): Short names used on the site and in the paper, with the original name, source and BioSample of each genome. (tsv, 1 KB)
+- [Proteins of bin_32](https://kapk.paleogenomics.eu/mags/v3/Proteins.tsv): One row per predicted protein (2,079), with its annotation, its comparison with 19 modern genomes and the genomes that have its gene cluster. (tsv, 407 KB)
+- [Variable amino acid positions](https://kapk.paleogenomics.eu/mags/v3/Variable-positions.tsv): One row per variable position (12,724) in the proteins of bin_32, with the residue in every genome. (tsv, 1.0 MB)
+- [Supplementary Data 1](https://kapk.paleogenomics.eu/mags/v3/Supplementary-Data-1.zip): All 484,288 protein positions with their codons, including those that match or could not be compared, and the window tables. The README in the archive defines every table. (zip, 8.2 MB)
+- [Pangenome graph](https://kapk.paleogenomics.eu/mags/v3/Pangenome-graph.zip): Nodes, edges and gene members of the pangenome graph of 21 genomes, with a README. (zip, 1.3 MB)
+- [Nucleotide identity](https://kapk.paleogenomics.eu/mags/v3/Tree-identity.tsv): Pairwise nucleotide identity in percent, over the sequence that aligns between each pair. NA on the diagonal. (tsv, 7 KB)
+- [Genomes in tree order](https://kapk.paleogenomics.eu/mags/v3/Tree-order.tsv): The 21 genomes from top to bottom of the tree. (tsv, 4 KB)
+- [Clock models](https://kapk.paleogenomics.eu/mags/v3/Clock.tsv): Ages and rates from the four BEAST2 models. Medians with 95% highest posterior density intervals. (tsv, 1 KB)
+- [Clock model files](https://kapk.paleogenomics.eu/clock/Clock-models.zip): BEAST2 input for the four models, the alignment, the tree, the estimates and a table that links the sequence labels to the short names. Includes a README. (zip, 15.7 MB)
+- [bin_32 genome](https://kapk.paleogenomics.eu/mags/v3/bin_32.fa.gz): Polished sequence of bin_32, 381 contigs. (fasta.gz, 543 KB)
+- [bin_93 genome](https://kapk.paleogenomics.eu/mags/v3/bin_93.fa.gz): Polished sequence of bin_93, 489 contigs. (fasta.gz, 291 KB)
+- [Contigs of the two genomes](https://kapk.paleogenomics.eu/mags/v3/Contig-stats.tsv): Length and base counts of the 870 contigs. (tsv, 27 KB)
+- [DNA damage of the two genomes](https://kapk.paleogenomics.eu/mags/v3/Damage-profiles.tsv): Mismatch counts at 25 positions from each fragment end. Damage frequency is events divided by eligible. Compare values within one method only. (tsv, 42 KB)
+- [Catalogue of 185 bins](https://kapk.paleogenomics.eu/mags/v3/Community.tsv): Quality, taxonomy and DNA damage of the 185 unpolished bins from two assemblies. Bin numbers repeat between assemblies, so use Name as the key. (tsv, 60 KB)
+- [DNA damage of the 185 bins](https://kapk.paleogenomics.eu/mags/v3/Bin-damage.tsv): Mismatch frequency at 15 positions from each fragment end. (tsv, 267 KB)
+- [Taxa in 22 samples](https://kapk.paleogenomics.eu/meta.parquet): One row per reference genome and sample (42,904), with taxonomy, damage and coverage. The Explorer calls a taxon damaged when damage is at least 0.11, significance at least 2 and n_reads at least 134, as in the paper. (parquet, 6.9 MB)
+- [Damage profiles of the taxa](https://kapk.paleogenomics.eu/freq.parquet): One row per row of meta.parquet, with frequencies at 35 positions from each fragment end. (parquet, 7.9 MB)
+
+## Common tasks
+
+- Find a protein: search `annotation`, `kegg` or `short_name` in Proteins.tsv, then use `gene` to get its rows in Variable-positions.tsv.
+- Get every position of a protein, including those that match: use All-positions-20.tsv.gz in Supplementary-Data-1.zip.
+- Compare two genomes: read their row and column in Tree-identity.tsv.
+- Download a bin: take `Name` from Community.tsv and open https://kapk.paleogenomics.eu/mags/data/assemblies/Name.fa.gz.
+- Query the taxa: open meta.parquet with DuckDB, Polars or pandas, and join freq.parquet on `id`.
+
+## Links to a view
+
+- A protein of bin_32, by gene ID or short name: https://kapk.paleogenomics.eu/mags/#gene/{gene} (for example https://kapk.paleogenomics.eu/mags/#gene/TyrRS)
+- One variable position of a protein: https://kapk.paleogenomics.eu/mags/#gene/{gene}/{position} (for example https://kapk.paleogenomics.eu/mags/#gene/TyrRS/298)
+- Two genomes compared: https://kapk.paleogenomics.eu/mags/#pair/{genome}/{genome} (for example https://kapk.paleogenomics.eu/mags/#pair/bin_32/A01)
+- One of 3,815 windows along bin_32: https://kapk.paleogenomics.eu/mags/#window/{number} (for example https://kapk.paleogenomics.eu/mags/#window/915)
+- One of the 185 bins: https://kapk.paleogenomics.eu/mags/#bin/{Name} (for example https://kapk.paleogenomics.eu/mags/#bin/long_unmerged__bin_93)
+- A clock model: OL, L, F27 or F54: https://kapk.paleogenomics.eu/clock/#{model} (for example https://kapk.paleogenomics.eu/clock/#F27)
+
+## Pages
+
+- [Microbial explorer](https://kapk.paleogenomics.eu/explorer/): taxa and DNA damage in 22 samples
+- [Genome catalogue](https://kapk.paleogenomics.eu/mags/#community): the 185 bins
+- [Methanoflorens](https://kapk.paleogenomics.eu/mags/#figure): genomes, proteins, DNA damage and names
+- [Clock models](https://kapk.paleogenomics.eu/clock/): dated trees and convergence
+- [Help](https://kapk.paleogenomics.eu/help.html): how DNA damage and coverage are measured
+
+## Licence
+
+The data on this site are available under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Credit the authors, cite the preprint and say what you changed. Data from other sources, such as the modern genomes, keep their own terms.
+
+## Source
+
+- [Preprint](https://doi.org/10.1101/2023.06.10.544454): cite this for the study
+- [Analysis code](https://github.com/GeoGenetics/2025-kapk-microbial)
+- [Sequencing reads](https://www.ebi.ac.uk/ena/browser/view/PRJEB55522)

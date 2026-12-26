@@ -1,8 +1,8 @@
 // ========== DATA LOADING ==========
 import * as duckdb from 'https://cdn.jsdelivr.net/npm/@duckdb/duckdb-wasm@1.28.0/+esm';
-import { state } from './state.js?v=83';
-import { convertResults, getStatus } from './utils.js?v=83';
-import { renderSampleList, renderTable, buildSunburst } from './table.js?v=83';
+import { state } from './state.js?v=116';
+import { convertResults, getStatus } from './utils.js?v=116';
+import { renderSampleList, renderTable, buildSunburst } from './table.js?v=116';
 
 export async function initDuckDB() {
     const JSDELIVR_BUNDLES = duckdb.getJsDelivrBundles();
@@ -38,7 +38,7 @@ export async function loadSamples() {
                COUNT(*) as taxa_count,
                SUM(n_reads) as total_reads,
                AVG(damage) as avg_damage,
-               SUM(CASE WHEN damage >= 0.11 AND significance >= 2 AND n_reads >= 100 AND (domain = 'd__Bacteria' OR domain = 'd__Archaea') THEN 1 ELSE 0 END) as damaged_count,
+               SUM(CASE WHEN damage >= 0.11 AND significance >= 2 AND n_reads >= 134 AND (domain = 'd__Bacteria' OR domain = 'd__Archaea') THEN 1 ELSE 0 END) as damaged_count,
                SUM(CASE WHEN (domain = 'd__Bacteria' OR domain = 'd__Archaea') THEN 1 ELSE 0 END) as filtered_taxa_count
         FROM meta
         GROUP BY sample
@@ -51,7 +51,7 @@ export async function loadSamples() {
     renderSampleList(samples);
 
     if (samples.length > 0) {
-        const { selectSample } = await import('./actions.js?v=83');
+        const { selectSample } = await import('./actions.js?v=116');
 
         // Try to restore from localStorage
         const savedSample = localStorage.getItem('kapk-selected-sample');
@@ -153,6 +153,7 @@ export function applyFilters() {
     if (state.showSunburst) {
         buildSunburst();
     }
+    document.dispatchEvent(new Event('taxa:changed'));
 }
 
 export function exportData() {

@@ -1,0 +1,23 @@
+Name	Genome or source	Region	Source	BioSample	Experimental treatment
+A01	3300025461_7	Alaska	GEM via IMG 3300025461	SAMN05421611	None recorded
+A02	spire_mag_00721188	Alaska	SPIRE	SAMN05422028	Incubation
+A03	SRR3989254rbin.31	Alaska	SRR	SAMN05422267	Incubation
+A04	SRR3989239rbin.28	Alaska	SRR	SAMN05422033	None recorded
+A05	spire_mag_00720297	Alaska	SPIRE	SAMN05422056	None recorded
+A06	spire_mag_01821917	Alaska	SPIRE	SAMN05518410	None recorded
+A07	spire_mag_00720957	Alaska	SPIRE	SAMN05422070	None recorded
+A08	spire_mag_00722579	Alaska	SPIRE	SAMN05422026	Incubation
+A09	spire_mag_00719680	Alaska	SPIRE	SAMN05422036	None recorded
+A10	spire_mag_00720195	Alaska	SPIRE	SAMN05421714	Incubation
+A11	spire_mag_00720716	Alaska	SPIRE	SAMN05422069	None recorded
+A12	SRR3985527rbin.13	Alaska	SRR	SAMN05422055	None recorded
+A13	SRR5665647rbin.3	Alaska	SRR	SAMN06343936	None recorded
+A14	SRR5674476rbin.3	Alaska	SRR	SAMN06343940	None recorded
+A15	SRR12756231bin.4	Alaska	SRR	SAMN16293036	Rainfall mesocosm
+A16	SOIL100000032	Alaska	SOIL	SAMN16293039	Rainfall mesocosm
+CH1	SRR10489834bin.17	Chersky	SRR	SAMN13241871	Drainage treatment unknown
+TP1	GCA054338395	Tibetan Plateau	NCBI assembly	SAMN51880239	Incubation
+TP2	GCA054338475	Tibetan Plateau	NCBI assembly	SAMN51880236	Incubation
+bin_32	119_50	Kap København	This study		
+bin_93	119_51, 119_52 and 119_50	Kap København	This study		
+Outgroup	GCA_963719035.1	Outgroup	NCBI outgroup		

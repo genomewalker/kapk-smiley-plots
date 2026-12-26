@@ -1,9 +1,9 @@
 // ========== USER ACTIONS ==========
-import { state } from './state.js?v=83';
-import { loadSampleData } from './data.js?v=83';
-import { renderTable } from './table.js?v=83';
-import { renderDetailPanel } from './detail-panel.js?v=83';
-import { openDetailPanel, closeDetailPanel } from './ui.js?v=83';
+import { state } from './state.js?v=116';
+import { loadSampleData } from './data.js?v=116';
+import { renderTable } from './table.js?v=116';
+import { renderDetailPanel } from './detail-panel.js?v=116';
+import { openDetailPanel, closeDetailPanel } from './ui.js?v=116';
 
 export function selectSample(sample) {
     state.currentSample = sample;
@@ -47,12 +47,11 @@ export function selectReference(id) {
     document.getElementById('status-selected').textContent = '1';
 }
 
-export function toggleCompare(id) {
-    const idx = state.compareList.indexOf(id);
-    if (idx === -1) {
-        state.compareList.push(id);
-    } else {
-        state.compareList.splice(idx, 1);
-    }
+// Adds taxa to the comparison, or removes the ones already there. The taxa stay when the filters or the sample change; null removes all.
+export function toggleCompare(...taxa) {
+    const has = (d) => state.compareList.some(r => r.id === d.id);
+    state.compareList = taxa[0] === null ? []
+        : [...state.compareList.filter(r => !taxa.some(d => d.id === r.id)), ...taxa.filter(d => !has(d))];
     renderTable();
+    document.dispatchEvent(new Event('compare:changed'));
 }

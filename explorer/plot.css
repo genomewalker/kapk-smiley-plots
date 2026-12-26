@@ -1,0 +1,253 @@
+/* Plot window: the plot above, the selected taxon below */
+:is(#plot-window,#taxa-window,#samples-window){--ink:#14211f;--soft:#64726f;--line:#e8eceb;--teal:#0b6b63;width:min(1000px,calc(100vw - 48px));max-width:none;max-height:calc(100dvh - 32px);margin:auto;padding:0;border:0;border-radius:20px;overflow:auto;background:#fff;color:var(--ink);font-family:var(--font-sans);box-shadow:0 30px 80px rgb(4 24 23/.32)}
+:is(#plot-window,#taxa-window,#samples-window)::backdrop{background:rgb(12 28 26/.5);backdrop-filter:blur(6px)}
+:is(#plot-window,#taxa-window,#samples-window) [hidden]{display:none!important}
+:is(#plot-window,#taxa-window,#samples-window) :is(button,select,input){font-family:inherit;color:inherit}
+:is(#plot-window,#taxa-window,#samples-window) :is(button,select):focus-visible,.plot-search:focus-within{outline:2px solid var(--teal);outline-offset:2px}
+/* Every menu reads as text with a small arrow */
+#plot-window select{appearance:none;box-sizing:border-box;min-width:0;padding:4px 18px 4px 0;border:0;border-radius:6px;font-size:13px;font-weight:600;cursor:pointer;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6' fill='none' stroke='%235b6a67' stroke-width='1.6'%3E%3Cpath d='m1 1 4 4 4-4'/%3E%3C/svg%3E") no-repeat right 3px center/9px}
+#plot-window select:hover{color:var(--teal)}
+
+.plot-head{display:flex;align-items:center;gap:14px;padding:18px 18px 0 28px}
+.plot-sample{display:flex;align-items:baseline;gap:7px;font-size:16px;color:var(--soft)}
+#plot-window #plot-sample{font-size:16px;color:var(--ink)}
+.plot-count{font-size:13px;color:var(--soft);font-variant-numeric:tabular-nums}
+.plot-search{display:flex;align-items:center;gap:8px;width:200px;height:36px;margin-left:auto;padding:0 12px;border-radius:18px;background:#f2f5f4}
+.plot-search svg{flex:none;width:15px;color:var(--soft)}
+.plot-search input{flex:1;min-width:0;border:0;outline:0;background:none;font-size:13px}
+.plot-search input::-webkit-search-cancel-button{display:none}
+#plot-found{font-size:12px;font-weight:600;color:var(--teal);font-variant-numeric:tabular-nums}
+.icon{display:grid;place-items:center;flex:none;width:36px;height:36px;border:0;border-radius:50%;background:none;cursor:pointer}
+.icon:hover{background:#f2f5f4}
+.icon svg{width:18px}
+
+.plot-keys{display:flex;flex-wrap:wrap;align-items:center;gap:4px 18px;padding:12px 28px 0;font-size:13px;color:var(--soft);font-variant-numeric:tabular-nums}
+.plot-keys label{display:flex;align-items:center;gap:6px}
+#plot-window .plot-keys select{color:var(--ink)}
+.plot-size{display:flex;align-items:center;gap:14px;margin-left:auto}
+#plot-key,#plot-sizes{display:flex;align-items:center;gap:16px}
+#plot-sizes i{box-sizing:border-box;border:1.4px solid #93a19d}
+:is(#plot-key,#plot-sizes) span{display:flex;align-items:center;gap:7px}
+.plot-keys i{width:9px;height:9px;border-radius:50%}
+#plot-key .ramp{width:110px;height:7px;border-radius:4px;margin-inline:-7px}
+#plot-status{display:flex;align-items:center;gap:7px;padding:4px 0;border:0;border-radius:6px;font-size:13px;background:none;cursor:pointer}
+#plot-status i{box-sizing:border-box;border:1.3px solid #93a09c}
+#plot-status:hover{color:var(--ink)}
+#plot-status[aria-pressed=false]{text-decoration:line-through}
+
+#plot-area{position:relative;height:clamp(280px,calc(100dvh - 342px),430px)}
+#plot-svg{position:absolute;inset:0;display:block;touch-action:pan-y;outline:none}
+#plot-svg text{font:12px var(--font-sans);fill:var(--soft);font-variant-numeric:tabular-nums;user-select:none}
+#plot-svg .axes line{stroke:var(--ink)}
+#plot-svg .axes text{fill:var(--ink)}
+#plot-svg .limits line{stroke:#8b9995;stroke-dasharray:4 3}
+#plot-svg .limits text{font-size:11px}
+#plot-window #plot-y{position:absolute;left:32px;transform:translate(-50%,-50%) rotate(-90deg)}
+#plot-window #plot-x{position:absolute;bottom:4px;transform:translateX(-50%)}
+.dots circle{fill-opacity:.82;stroke:#fff;stroke-width:.9;transition:opacity .2s}
+circle.open{stroke:#93a09c!important;stroke-width:1.1!important;fill-opacity:.6}
+.dots .off{opacity:.12}
+#plot-svg .over{fill:none;stroke:var(--ink);stroke-width:1.5;pointer-events:none}
+.chosen{pointer-events:none}
+.chosen .dot{stroke:#fff;stroke-width:2}
+.chosen .ring{fill:none;stroke:var(--ink);stroke-width:1.8}
+#plot-svg .chosen text{font-size:13px;font-weight:600;fill:var(--ink);paint-order:stroke;stroke:#fff;stroke-width:4px;stroke-linejoin:round}
+.chosen .genus{font-style:italic}
+#plot-window #plot-reset{position:absolute;right:28px;top:0;padding:5px 12px;border:0;border-radius:14px;font-size:12.5px;font-weight:600;color:var(--teal);background:#e6f2f0;cursor:pointer}
+#plot-empty{position:absolute;inset:0;display:grid;place-content:center;margin:0;font-size:15px;color:var(--soft);pointer-events:none}
+.tip{position:absolute;z-index:5;pointer-events:none;width:max-content;max-width:260px;padding:10px 14px;font-size:12.5px;color:var(--soft);background:#fff;border-radius:12px;box-shadow:0 0 0 1px rgb(12 28 26/.07),0 10px 28px rgb(12 28 26/.16)}
+.tip strong{display:block;font-size:13.5px;font-weight:600;color:var(--ink);overflow-wrap:anywhere}
+.tip dl{display:grid;grid-template-columns:auto auto;gap:2px 18px;margin:6px 0 0}
+.tip :is(dt,dd){margin:0}
+.tip dd{text-align:right;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+
+#plot-taxon{display:grid;grid-template-columns:180px minmax(0,1fr) 270px;gap:28px;align-items:start;margin:14px 28px 0;padding:20px 0 24px;border-top:1px solid var(--line)}
+.taxon-who{position:relative;display:flex;flex-direction:column;height:156px;min-width:0}
+#taxon-name{margin:0;font-size:16px;font-weight:600;line-height:1.3;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.taxon-who p{margin:4px 0 0;font-size:12.5px;line-height:1.35;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.taxon-steps{display:flex;gap:4px;margin:auto 0 0 -8px}
+.taxon-steps button{display:grid;place-items:center;width:30px;height:30px;border:0;border-radius:50%;background:none;cursor:pointer}
+.taxon-steps button:hover{background:#f2f5f4}
+.taxon-steps svg{width:16px}
+#taxon-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 16px}
+.stat{min-width:0;font-size:12px;line-height:16px}
+.stat>span{display:block;color:var(--soft);white-space:nowrap}
+.stat sub{font-size:.75em;line-height:0}
+.stat>b{font-size:14px;line-height:19px;font-weight:600;font-variant-numeric:tabular-nums}
+.strip{position:relative;height:22px;margin-top:3px;border-bottom:1px solid var(--ink)}
+.strip svg{position:absolute;inset:0;width:100%;height:100%}
+.strip path{fill:#cfd8d5}
+.strip i{position:absolute;top:-1px;bottom:0;width:2px;margin-left:-1px;background:var(--ink)}
+.taxon-values>p{margin:9px 0 0;font-size:11px;line-height:14px;color:var(--soft)}
+#taxon-curve{width:100%;height:156px}
+.damage-curve text{font:11px var(--font-sans);fill:var(--soft,#64726f);font-variant-numeric:tabular-nums}
+.damage-curve .end{font-size:12px;font-weight:600;fill:var(--ink,#14211f)}
+.damage-curve .axis line{stroke:var(--ink,#14211f)}
+.damage-curve circle{fill-opacity:.55}
+.damage-curve .fit{fill:none;stroke-width:1.5;stroke-linejoin:round}
+#plot-taxon.none :is(.taxon-who p,.taxon-steps,.taxon-values,#taxon-curve){visibility:hidden}
+
+@media(max-width:900px){
+ #plot-taxon{grid-template-columns:1fr 1fr;gap:20px 28px}
+ .taxon-values{grid-column:1/-1;grid-row:2}
+}
+@media(max-width:600px){
+ :is(#plot-window,#taxa-window,#samples-window){width:100vw;height:100dvh;max-height:none;border-radius:0}
+ .plot-head{flex-wrap:wrap;gap:6px 12px;padding:12px 12px 0 18px}
+ .icon{margin-left:auto}
+ .plot-count{order:2;width:100%}
+ .plot-search{order:3;flex:1;margin:0 6px 0 0}
+ .plot-keys{padding:10px 18px 0}
+ .plot-size{margin-left:0}
+ #plot-area{height:340px}
+ #plot-window #plot-y{left:20px}
+ #plot-window #plot-reset{right:18px}
+ #plot-taxon{grid-template-columns:1fr;margin-inline:18px}
+ .taxon-who{height:auto}
+ .taxon-steps{position:absolute;right:-8px;top:-4px;margin:0}
+ #taxon-name{padding-right:70px}
+ .taxon-values{grid-row:auto}
+ #taxon-stats{grid-template-columns:1fr 1fr;gap:18px 24px}
+ .stat{font-size:13px}
+ .stat>b{font-size:16px;line-height:22px}
+}
+/* Room for the button in the header of the page */
+.logo-text{white-space:nowrap}
+.search-trigger .placeholder{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* Compare taxa: the damage of all taxa above, a row for each taxon below */
+#taxa-window[open]{display:flex;flex-direction:column}
+#taxa-title{margin:0;outline:none;font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#taxa-back{margin:0 -8px 0 -12px}
+.taxa-tools{display:flex;align-items:center;gap:6px;margin-left:auto}
+.quiet{height:32px;padding:0 12px;border:0;border-radius:16px;font-size:13px;font-weight:600;white-space:nowrap;background:none;cursor:pointer}
+#taxa-window .quiet{color:var(--teal)}
+.quiet:hover{background:#e6f2f0}
+#taxa-add{position:relative}
+#taxa-add .plot-search{width:240px}
+#taxa-hits{position:absolute;z-index:6;right:0;top:42px;width:320px;padding:6px;border-radius:14px;background:#fff;box-shadow:0 0 0 1px rgb(12 28 26/.07),0 14px 36px rgb(12 28 26/.2)}
+#taxa-hits button{display:block;width:100%;padding:8px 10px;border:0;border-radius:9px;text-align:left;background:none;cursor:pointer}
+#taxa-hits button:is(:hover,:focus-visible){background:#eef4f2;outline:none}
+#taxa-hits b{display:block;font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#taxa-hits span{font-size:12px;color:var(--soft);font-variant-numeric:tabular-nums}
+#taxa-hits p{margin:8px 10px;font-size:13px;color:var(--soft)}
+#taxa-empty{display:none;padding:80px 28px 96px;text-align:center}
+#taxa-empty p{margin:0 0 14px;font-size:15px;color:var(--soft)}
+.none>#taxa-empty{display:block}
+.none>:is(#taxa-curves,.taxa-table,.taxa-note){display:none}
+#taxa-curves{position:relative;flex:none;height:clamp(190px,30dvh,260px);margin:18px 28px 0}
+#taxa-svg{position:absolute;inset:0;width:100%;height:100%}
+#taxa-svg text{font:12px var(--font-sans);fill:var(--ink);font-variant-numeric:tabular-nums;user-select:none}
+#taxa-svg :is(.end,.title){font-size:13px;font-weight:600}
+#taxa-svg .axes line{stroke:var(--ink)}
+.lines g{transition:opacity .15s}
+.lines path{fill:none;stroke:var(--own);stroke-width:1.8;stroke-linejoin:round}
+.lines circle{fill:var(--own);fill-opacity:.55}
+.many .lines g:not(.on) path{stroke-width:1.1;stroke-opacity:.5}
+.many .lines g:not(.on) circle{display:none}
+.lit .lines g:not(.on){opacity:.14}
+.lit .lines .on path{stroke-width:2.4}
+.many.lit .lines .on{--own:var(--teal)!important}
+.many .strip i{background:var(--ink)!important}
+.taxa-table{flex:0 1 auto;min-height:150px;overflow:auto;margin:14px 28px 0;border-top:1px solid var(--line)}
+.taxa-table table{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;font-size:13px;font-variant-numeric:tabular-nums}
+.taxa-table :is(th,td){padding:0 7px;text-align:left;font-weight:400;vertical-align:middle}
+.taxa-table thead th{position:sticky;top:0;z-index:2;height:38px;font-size:12px;line-height:14px;color:var(--soft);background:#fff;border-bottom:1px solid var(--line)}
+#taxa-first{width:222px;padding-left:0}
+#taxa-head::after{content:'';display:table-cell;position:sticky;top:0;z-index:2;width:64px;background:#fff;border-bottom:1px solid var(--line)}
+#taxa-head button{padding:0;border:0;font-size:12px;line-height:14px;text-align:left;color:inherit;background:none;cursor:pointer}
+#taxa-head button:hover{color:var(--ink)}
+#taxa-head sub{font-size:.75em;line-height:0}
+#taxa-head [aria-sort]{color:var(--ink);font-weight:600}
+#taxa-head [aria-sort] button{font-weight:600}
+#taxa-head [aria-sort=descending] button::after{content:' ↓'}
+#taxa-head [aria-sort=ascending] button::after{content:' ↑'}
+#taxa-rows tr{cursor:pointer}
+#taxa-rows :is(th,td){height:54px;border-bottom:1px solid var(--line)}
+#taxa-rows th{padding-left:0}
+#taxa-rows td>span{font-weight:600;line-height:18px}
+#taxa-rows .strip{height:18px;margin-top:2px}
+#taxa-rows .strip i{width:2.5px;background:var(--own)}
+.who{position:relative;display:block;width:100%;padding:4px 0 4px 20px;border:0;border-radius:6px;text-align:left;background:none;cursor:pointer}
+.who>i{position:absolute;left:0;top:9px;box-sizing:border-box;width:10px;height:10px;border-radius:50%;background:var(--own)}
+.who .hollow{background:none!important;border:2px solid var(--own)}
+.who :is(b,span){display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:var(--soft)}
+.who b{font-size:13.5px;font-weight:600;color:var(--ink)}
+.lit #taxa-rows .on>*{background:#f1f6f5}
+.acts{width:64px;white-space:nowrap}
+.taxa-table .acts{padding:0;text-align:right}
+.acts button{display:inline-grid;place-items:center;width:28px;height:28px;border:0;border-radius:50%;color:var(--soft)!important;background:none;cursor:pointer}
+.acts button:hover{color:var(--ink)!important;background:#e4ecea}
+.acts svg{width:15px}
+.taxa-table tfoot :is(th,td){position:sticky;bottom:0;height:24px;font-size:10.5px;color:var(--soft);background:#fff;white-space:nowrap}
+.taxa-table tfoot th{padding-left:20px;font-size:12px}
+#taxa-scale td span:last-child{float:right}
+.taxa-note{margin:8px 28px 20px;font-size:11px;line-height:14px;color:var(--soft)}
+.basket-badge[hidden]{display:none}
+@media(max-width:760px){
+ #taxa-window .plot-head{flex-wrap:wrap}
+ #taxa-window>*{flex:none}
+ .taxa-tools{order:9;flex-wrap:wrap;width:100%;margin:0}
+ #taxa-add{order:-1;width:100%}
+ #taxa-add .plot-search{width:auto}
+ #taxa-hits{left:0;width:auto}
+ #taxa-window .icon:last-child{margin-left:auto}
+ #taxa-curves{height:220px;margin-inline:18px}
+ #taxa-window .taxa-table{flex:none;min-height:0;overflow:visible;margin-inline:18px}
+ .taxa-table table,#taxa-rows{display:block}
+ .taxa-table :is(thead,tfoot){display:none}
+ #taxa-rows tr{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:12px 20px;padding:14px 0 18px;border-bottom:1px solid var(--line)}
+ #taxa-rows :is(th,td){height:auto;padding:0;border:0}
+ #taxa-rows th{grid-column:1/-1;padding-right:70px}
+ #taxa-rows td[data-label]::before{content:attr(data-label);display:block;font-size:12px;color:var(--soft)}
+ #taxa-rows .acts{position:absolute;right:0;top:14px}
+ .lit #taxa-rows .on>*{background:none}
+ .taxa-note{margin-inline:18px}
+}
+
+/* Compare samples: the rings of each sample, its most damaged taxa below */
+#samples-title{margin:0;outline:none;font-size:16px;font-weight:600;white-space:nowrap}
+.samples-tools{display:flex;align-items:center;gap:10px;margin-left:auto}
+#samples-window .quiet{display:flex;align-items:center;gap:6px;color:var(--teal);background:#e6f2f0}
+#samples-window .quiet svg{width:13px}
+#samples-show{display:flex;padding:3px;border-radius:18px;background:#f2f5f4}
+#samples-show button{height:30px;padding:0 13px;border:0;border-radius:15px;font-size:13px;color:var(--soft);background:none;cursor:pointer}
+#samples-show button:hover{color:var(--ink)}
+#samples-show [aria-pressed=true]{font-weight:600;color:var(--ink);background:#fff;box-shadow:0 1px 3px rgb(12 28 26/.16)}
+#samples-show span{margin-left:3px;font-weight:400;color:var(--soft);font-variant-numeric:tabular-nums}
+#samples-empty{display:none;margin:0;padding:80px 28px 96px;text-align:center;font-size:15px;color:var(--soft)}
+.none #samples-empty{display:block}
+#samples-window.none :is(.samples-tools,#samples-grid,.samples-note){display:none}
+#samples-window.single :is(#samples-show,.samples-note .shared,.samples-note .shared-text){display:none}
+#samples-window.none .icon{margin-left:auto}
+#samples-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:36px 32px;padding:22px 28px 0}
+#samples-grid section{min-width:0}
+#samples-grid h3{margin:0;font-size:15px;font-weight:600;text-align:center}
+.sample-line{margin:2px 0 0;font-size:13px;line-height:18px;text-align:center;color:var(--soft);font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sample-rings{position:relative;width:240px;height:240px;margin:12px auto 18px}
+.sample-rings svg{display:block;width:100%;height:100%}
+.absent svg{opacity:.18}
+.sample-centre{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none}
+.sample-centre b{font-size:16px;font-weight:600;line-height:18px;font-variant-numeric:tabular-nums}
+.sample-centre span{font-size:11px;color:var(--soft)}
+#samples-grid section>div:last-child{max-width:440px;margin-inline:auto}
+.sample-list-head{display:flex;justify-content:space-between;padding-bottom:7px;border-bottom:1px solid var(--line);font-size:12px;color:var(--soft)}
+#samples-window .taxa-list-item{display:flex;align-items:center;justify-content:flex-start;gap:8px;width:100%;height:32px;padding:0;border:0;border-bottom:1px solid var(--line);font-size:13px;text-align:left;background:none;cursor:pointer}
+#samples-window .taxa-list-item:hover{color:var(--teal);background:#f1f6f5}
+.taxa-list-item span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.taxa-list-item b{font-weight:600;font-variant-numeric:tabular-nums}
+#samples-window i{flex:none;width:7px;height:7px;border-radius:50%}
+#samples-window i.shared{background:var(--teal)}
+.sample-none{margin:0;padding:12px 0;border-top:1px solid var(--line);font-size:13px;color:var(--soft)}
+.samples-note{margin-top:18px}
+.samples-note i{display:inline-block;margin-right:5px}
+.samples-note>:not(:first-child):is(i,span){margin-left:12px}
+.samples-note .shared+span{margin-left:0!important}
+.samples-note .bac{background:#22c55e}
+.samples-note .arc{background:#a855f7}
+@media(max-width:760px){
+ #samples-window .plot-head{flex-wrap:wrap}
+ #samples-window .icon{margin-left:auto}
+ .samples-tools{order:9;flex-wrap:wrap;width:100%;margin:0}
+ #samples-grid{grid-template-columns:minmax(0,1fr);padding-inline:18px}
+}

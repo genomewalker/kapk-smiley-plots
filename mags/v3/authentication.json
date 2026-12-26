@@ -1,0 +1,119 @@
+{
+  "models": [
+    {
+      "genome": "bin_32",
+      "library": "119_50",
+      "amplitude_5p": "0.2698",
+      "amplitude_5p_ci_lower": "0.2696",
+      "amplitude_5p_ci_upper": "0.27",
+      "lambda_5p": "0.4",
+      "baseline_5p": "0.01",
+      "amplitude_3p": "0.282",
+      "amplitude_3p_ci_lower": "0.2818",
+      "amplitude_3p_ci_upper": "0.2822",
+      "lambda_3p": "0.4",
+      "baseline_3p": "0.01",
+      "classification": "Ancient"
+    },
+    {
+      "genome": "bin_93",
+      "library": "S13",
+      "amplitude_5p": "0.2604",
+      "amplitude_5p_ci_lower": "0.2578",
+      "amplitude_5p_ci_upper": "0.2629",
+      "lambda_5p": "0.3",
+      "baseline_5p": "0.01",
+      "amplitude_3p": "0.2547",
+      "amplitude_3p_ci_lower": "0.2522",
+      "amplitude_3p_ci_upper": "0.2572",
+      "lambda_3p": "0.3",
+      "baseline_3p": "0.01",
+      "classification": "Uncertain"
+    },
+    {
+      "genome": "bin_93",
+      "library": "S16",
+      "amplitude_5p": "0.2615",
+      "amplitude_5p_ci_lower": "0.2598",
+      "amplitude_5p_ci_upper": "0.2633",
+      "lambda_5p": "0.3",
+      "baseline_5p": "0.01",
+      "amplitude_3p": "0.2502",
+      "amplitude_3p_ci_lower": "0.2485",
+      "amplitude_3p_ci_upper": "0.252",
+      "lambda_3p": "0.3",
+      "baseline_3p": "0.01",
+      "classification": "Uncertain"
+    },
+    {
+      "genome": "bin_93",
+      "library": "S17",
+      "amplitude_5p": "0.2264",
+      "amplitude_5p_ci_lower": "0.224",
+      "amplitude_5p_ci_upper": "0.2288",
+      "lambda_5p": "0.3",
+      "baseline_5p": "0.01",
+      "amplitude_3p": "0.2557",
+      "amplitude_3p_ci_lower": "0.2532",
+      "amplitude_3p_ci_upper": "0.2582",
+      "lambda_3p": "0.3",
+      "baseline_3p": "0.01",
+      "classification": "Uncertain"
+    }
+  ],
+  "fits": [
+    {
+      "genome": "bin_32",
+      "scope": "global",
+      "ends": "both",
+      "contig": "All",
+      "records": "5426111",
+      "Dmax": "0.331549733877182",
+      "damage_std": "0.007788295391947031",
+      "significance": "42.57025909423828",
+      "A_std": "0.0056823077611625195",
+      "above_threshold": "True",
+      "genes": ""
+    },
+    {
+      "genome": "bin_32",
+      "scope": "global",
+      "ends": "outer",
+      "contig": "All",
+      "records": "5426111",
+      "Dmax": "0.32319536805152893",
+      "damage_std": "0.008115534670650959",
+      "significance": "39.82428741455078",
+      "A_std": "0.008215667679905891",
+      "above_threshold": "True",
+      "genes": ""
+    },
+    {
+      "genome": "bin_93",
+      "scope": "global",
+      "ends": "both",
+      "contig": "All",
+      "records": "263356",
+      "Dmax": "0.06668931245803833",
+      "damage_std": "0.027189042419195175",
+      "significance": "2.452800989151001",
+      "A_std": "0.021415546536445618",
+      "above_threshold": "False",
+      "genes": ""
+    },
+    {
+      "genome": "bin_93",
+      "scope": "global",
+      "ends": "outer",
+      "contig": "All",
+      "records": "263356",
+      "Dmax": "0.2840380370616913",
+      "damage_std": "0.013529020361602306",
+      "significance": "20.99472427368164",
+      "A_std": "0.01391783356666565",
+      "above_threshold": "True",
+      "genes": ""
+    }
+  ],
+  "eligible": 381
+}

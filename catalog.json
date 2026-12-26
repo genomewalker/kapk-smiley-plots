@@ -1,0 +1,384 @@
+{
+ "name": "Kap København: ancient microbial communities",
+ "description": "Data and interactive views for the microbial communities of the Kap København Formation, North Greenland, and for two ancient Methanoflorens genomes compared with 19 modern relatives.",
+ "url": "https://kapk.paleogenomics.eu/",
+ "license": "https://creativecommons.org/licenses/by/4.0/",
+ "license_note": "CC BY 4.0 covers the data on this site. Data from other sources, such as the modern genomes, keep their own terms.",
+ "preprint": "https://doi.org/10.1101/2023.06.10.544454",
+ "code": "https://github.com/GeoGenetics/2025-kapk-microbial",
+ "sequencing_reads": "https://www.ebi.ac.uk/ena/browser/view/PRJEB55522",
+ "links": [
+  {
+   "pattern": "https://kapk.paleogenomics.eu/mags/#gene/{gene}",
+   "description": "A protein of bin_32, by gene ID or short name",
+   "example": "https://kapk.paleogenomics.eu/mags/#gene/TyrRS"
+  },
+  {
+   "pattern": "https://kapk.paleogenomics.eu/mags/#gene/{gene}/{position}",
+   "description": "One variable position of a protein",
+   "example": "https://kapk.paleogenomics.eu/mags/#gene/TyrRS/298"
+  },
+  {
+   "pattern": "https://kapk.paleogenomics.eu/mags/#pair/{genome}/{genome}",
+   "description": "Two genomes compared",
+   "example": "https://kapk.paleogenomics.eu/mags/#pair/bin_32/A01"
+  },
+  {
+   "pattern": "https://kapk.paleogenomics.eu/mags/#window/{number}",
+   "description": "One of 3,815 windows along bin_32",
+   "example": "https://kapk.paleogenomics.eu/mags/#window/915"
+  },
+  {
+   "pattern": "https://kapk.paleogenomics.eu/mags/#bin/{Name}",
+   "description": "One of the 185 bins",
+   "example": "https://kapk.paleogenomics.eu/mags/#bin/long_unmerged__bin_93"
+  },
+  {
+   "pattern": "https://kapk.paleogenomics.eu/clock/#{model}",
+   "description": "A clock model: OL, L, F27 or F54",
+   "example": "https://kapk.paleogenomics.eu/clock/#F27"
+  }
+ ],
+ "caveats": [
+  "bin_32 and bin_93 are the two Kap København genomes. Bin numbers repeat between the two assemblies, so long_unmerged__bin_32 in the catalogue is a different genome.",
+  "A missing call is not a match, a difference or a gene loss. The genomes are incomplete.",
+  "Nucleotide identity covers only the sequence that aligns. On average, 57.9% of bin_32 aligns to each modern genome.",
+  "DNA damage frequencies do not date a genome. The clock models OL and L fix bin_32 at 1.92 million years, so in those models its age is an assumption and not a result.",
+  "Which of the two genomes is younger depends on the clock model. The probability that bin_93 is younger goes from 0.78 (prior) to 0.67 (posterior) in the main model OL, and from 0.78 to 0.93 in model L.",
+  "A residue without a modern match is not evidence of a change in function."
+ ],
+ "files": [
+  {
+   "title": "Genome names",
+   "url": "https://kapk.paleogenomics.eu/mags/v3/Genome-names.tsv",
+   "description": "Short names used on the site and in the paper, with the original name, source and BioSample of each genome.",
+   "format": "tsv",
+   "bytes": 1426,
+   "sha256": "f028f998d3e30a68cbd31de345c3462453c898797090648a516b96191a2ad0b7",
+   "rows": 22,
+   "columns": {
+    "Name": "Short name",
+    "Genome or source": "Original genome name, or the source samples for bin_32 and bin_93",
+    "Region": "Region of origin",
+    "Source": "Catalogue or database",
+    "BioSample": "NCBI BioSample accession",
+    "Experimental treatment": "Treatment recorded for the sample"
+   }
+  },
+  {
+   "title": "Proteins of bin_32",
+   "url": "https://kapk.paleogenomics.eu/mags/v3/Proteins.tsv",
+   "description": "One row per predicted protein (2,079), with its annotation, its comparison with 19 modern genomes and the genomes that have its gene cluster.",
+   "format": "tsv",
+   "bytes": 407298,
+   "sha256": "f90651af4f7b14afb5c1b92ee002e55cd908dc908c94b69b1e0b8d13a4a73f8f",
+   "rows": 2079,
+   "columns": {
+    "gene": "Gene ID in bin_32",
+    "short_name": "Name used in the paper, for the 12 proteins it discusses",
+    "annotation": "Predicted function. Empty when there is none",
+    "kegg": "KEGG orthology number",
+    "gene_cluster": "Gene cluster in the pangenome",
+    "contig": "Contig of bin_32",
+    "start": "First base on the contig, counted from 1",
+    "end": "Last base on the contig",
+    "strand": "1 forward, -1 reverse",
+    "length_aa": "Predicted length in amino acids",
+    "compared": "Positions with a call in bin_32 and in at least one modern genome from each of Alaska, Chersky and the Tibetan Plateau. 0 means the protein could not be compared, not that it is conserved",
+    "all_match": "Compared positions where every called modern genome has the bin_32 residue",
+    "shared_variable": "Compared positions where some modern genomes match and others differ",
+    "no_modern_match": "Compared positions where no called modern genome has the bin_32 residue",
+    "modern_genomes_with_gene": "Modern genomes with this gene cluster, out of 19. The genomes are incomplete, so absence can be missing data",
+    "modern_genome_names": "Their short names",
+    "in_bin_93": "Whether bin_93 has the gene cluster",
+    "page": "Link to the protein on the site"
+   }
+  },
+  {
+   "title": "Variable amino acid positions",
+   "url": "https://kapk.paleogenomics.eu/mags/v3/Variable-positions.tsv",
+   "description": "One row per variable position (12,724) in the proteins of bin_32, with the residue in every genome.",
+   "format": "tsv",
+   "bytes": 1035457,
+   "sha256": "1d130bb3e776a49f40b92cd877792bd0616847a097496cf8180f1d1ff0adc5a4",
+   "rows": 12724,
+   "columns": {
+    "gene": "Gene ID in bin_32",
+    "short_name": "Name used in the paper, if any",
+    "position": "Position in the bin_32 protein, counted from 1",
+    "bin_32": "Amino acid in bin_32",
+    "bin_93": "Amino acid in bin_93. A hyphen means no call",
+    "matching": "Modern genomes with the bin_32 residue",
+    "called": "Modern genomes with a call",
+    "class": "shared variable, or no modern match",
+    "TP1": "Amino acid in modern genome TP1. A hyphen means no call.",
+    "TP2": "Amino acid in modern genome TP2. A hyphen means no call.",
+    "A16": "Amino acid in modern genome A16. A hyphen means no call.",
+    "A15": "Amino acid in modern genome A15. A hyphen means no call.",
+    "A06": "Amino acid in modern genome A06. A hyphen means no call.",
+    "A04": "Amino acid in modern genome A04. A hyphen means no call.",
+    "A02": "Amino acid in modern genome A02. A hyphen means no call.",
+    "A09": "Amino acid in modern genome A09. A hyphen means no call.",
+    "A10": "Amino acid in modern genome A10. A hyphen means no call.",
+    "A07": "Amino acid in modern genome A07. A hyphen means no call.",
+    "A08": "Amino acid in modern genome A08. A hyphen means no call.",
+    "A11": "Amino acid in modern genome A11. A hyphen means no call.",
+    "A05": "Amino acid in modern genome A05. A hyphen means no call.",
+    "A03": "Amino acid in modern genome A03. A hyphen means no call.",
+    "CH1": "Amino acid in modern genome CH1. A hyphen means no call.",
+    "A01": "Amino acid in modern genome A01. A hyphen means no call.",
+    "A12": "Amino acid in modern genome A12. A hyphen means no call.",
+    "A14": "Amino acid in modern genome A14. A hyphen means no call.",
+    "A13": "Amino acid in modern genome A13. A hyphen means no call."
+   }
+  },
+  {
+   "title": "Supplementary Data 1",
+   "url": "https://kapk.paleogenomics.eu/mags/v3/Supplementary-Data-1.zip",
+   "description": "All 484,288 protein positions with their codons, including those that match or could not be compared, and the window tables. The README in the archive defines every table.",
+   "format": "zip",
+   "bytes": 8229817,
+   "sha256": "3c8ea777723e863069442d45e9e9559e7c42c05a241153ab537a36d6877e18ea"
+  },
+  {
+   "title": "Pangenome graph",
+   "url": "https://kapk.paleogenomics.eu/mags/v3/Pangenome-graph.zip",
+   "description": "Nodes, edges and gene members of the pangenome graph of 21 genomes, with a README.",
+   "format": "zip",
+   "bytes": 1261872,
+   "sha256": "1321126407bd945ddb8afcea89faacf7613309e5353b63e08509ed97724d1614"
+  },
+  {
+   "title": "Nucleotide identity",
+   "url": "https://kapk.paleogenomics.eu/mags/v3/Tree-identity.tsv",
+   "description": "Pairwise nucleotide identity in percent, over the sequence that aligns between each pair. NA on the diagonal.",
+   "format": "tsv",
+   "bytes": 7337,
+   "sha256": "06305b7334abf073b2e80deafe319ad18025005d4e163f7185daea9dab08c0f4",
+   "rows": 21,
+   "columns": {
+    "MAG": "Genome of the row",
+    "TP1": "Identity to TP1, in percent",
+    "TP2": "Identity to TP2, in percent",
+    "A16": "Identity to A16, in percent",
+    "A15": "Identity to A15, in percent",
+    "A06": "Identity to A06, in percent",
+    "A04": "Identity to A04, in percent",
+    "A02": "Identity to A02, in percent",
+    "A09": "Identity to A09, in percent",
+    "A10": "Identity to A10, in percent",
+    "A07": "Identity to A07, in percent",
+    "A08": "Identity to A08, in percent",
+    "A11": "Identity to A11, in percent",
+    "A05": "Identity to A05, in percent",
+    "A03": "Identity to A03, in percent",
+    "CH1": "Identity to CH1, in percent",
+    "A01": "Identity to A01, in percent",
+    "A12": "Identity to A12, in percent",
+    "A14": "Identity to A14, in percent",
+    "A13": "Identity to A13, in percent",
+    "bin_93": "Identity to bin_93, in percent",
+    "bin_32": "Identity to bin_32, in percent"
+   }
+  },
+  {
+   "title": "Genomes in tree order",
+   "url": "https://kapk.paleogenomics.eu/mags/v3/Tree-order.tsv",
+   "description": "The 21 genomes from top to bottom of the tree.",
+   "format": "tsv",
+   "bytes": 3519,
+   "sha256": "cb0d78370af42533ab3788aab7994a8dc289eb3aafa25d74816e3751207868d2",
+   "rows": 21,
+   "columns": {
+    "tree": "Label in the tree file",
+    "tip": "Short name",
+    "region": "Region of origin",
+    "genome": "Original genome name",
+    "sequence_sha256": "SHA-256 of the sequence",
+    "qc_source": "Genome that the CheckM2 values describe",
+    "completeness": "CheckM2 completeness shown in the printed figure, in percent. For bin_93 it describes the extended genome",
+    "contamination": "CheckM2 contamination shown in the printed figure, in percent",
+    "tree_assembly_completeness": "CheckM2 completeness of the genome in the tree, in percent",
+    "tree_assembly_contamination": "CheckM2 contamination of the genome in the tree, in percent",
+    "co": "Plot colour",
+    "y": "Vertical position in the printed figure"
+   }
+  },
+  {
+   "title": "Clock models",
+   "url": "https://kapk.paleogenomics.eu/mags/v3/Clock.tsv",
+   "description": "Ages and rates from the four BEAST2 models. Medians with 95% highest posterior density intervals.",
+   "format": "tsv",
+   "bytes": 903,
+   "sha256": "474aa14e71ca80f2b0354d8c2d2a0a4022ba342d427945e881325cd161d95331",
+   "rows": 4,
+   "columns": {
+    "design": "OL (main model), L, F27 or F54",
+    "age_prior_Ma": "Age range allowed by the prior, in million years",
+    "bin_32_Ma": "Age of bin_32, in million years",
+    "bin_93_Ma": "Age of bin_93, in million years",
+    "P_younger_prior": "Prior probability that bin_93 is younger than bin_32",
+    "P_younger_posterior": "Posterior probability that bin_93 is younger than bin_32",
+    "background_rate": "Substitutions per site per year, × 10^-9",
+    "bin_32_rate": "Substitutions per site per year, × 10^-9",
+    "bin_93_rate": "Substitutions per site per year, × 10^-9",
+    "bin_32_over_background": "Rate of the bin_32 branch divided by the background rate",
+    "bin_93_over_background": "Rate of the bin_93 branch divided by the background rate"
+   }
+  },
+  {
+   "title": "Clock model files",
+   "url": "https://kapk.paleogenomics.eu/clock/Clock-models.zip",
+   "description": "BEAST2 input for the four models, the alignment, the tree, the estimates and a table that links the sequence labels to the short names. Includes a README.",
+   "format": "zip",
+   "bytes": 15709270,
+   "sha256": "6c822b7884c8a923aca39b828963335fda9b74e448d4ef0eb8efafcdc5cb2f98"
+  },
+  {
+   "title": "bin_32 genome",
+   "url": "https://kapk.paleogenomics.eu/mags/v3/bin_32.fa.gz",
+   "description": "Polished sequence of bin_32, 381 contigs.",
+   "format": "fasta.gz",
+   "bytes": 543395,
+   "sha256": "7fd5f17ed080ce205576985b7759f1c0eff5f1d833b8d81df69ccb21d02fea2e"
+  },
+  {
+   "title": "bin_93 genome",
+   "url": "https://kapk.paleogenomics.eu/mags/v3/bin_93.fa.gz",
+   "description": "Polished sequence of bin_93, 489 contigs.",
+   "format": "fasta.gz",
+   "bytes": 290824,
+   "sha256": "e6015cd0c861a64d4987d71872f0182bde9ffd6aa9fac6e530c74c5905cef212"
+  },
+  {
+   "title": "Contigs of the two genomes",
+   "url": "https://kapk.paleogenomics.eu/mags/v3/Contig-stats.tsv",
+   "description": "Length and base counts of the 870 contigs.",
+   "format": "tsv",
+   "bytes": 27288,
+   "sha256": "8fb0b9093f8e55fe1ffe85dd83c7f28070e1340fb1e2d0fbc57080408516dbd0",
+   "rows": 870,
+   "columns": {
+    "genome": "bin_32 or bin_93",
+    "contig": "Contig",
+    "length_bp": "Length in bases",
+    "N": "Masked or unknown bases",
+    "GC_bases": "G and C bases"
+   }
+  },
+  {
+   "title": "DNA damage of the two genomes",
+   "url": "https://kapk.paleogenomics.eu/mags/v3/Damage-profiles.tsv",
+   "description": "Mismatch counts at 25 positions from each fragment end. Damage frequency is events divided by eligible. Compare values within one method only.",
+   "format": "tsv",
+   "bytes": 41688,
+   "sha256": "dfae57af3066d072ae49e0f3538985d340720982651f1da73d73ec58b5971cb4",
+   "rows": 1210,
+   "columns": {
+    "genome": "bin_32 or bin_93",
+    "library": "Sequencing library",
+    "method": "How the reference base was inferred",
+    "end": "5p (C to T) or 3p (G to A)",
+    "rank": "Position from the fragment end, counted from 1",
+    "events": "Mismatches",
+    "eligible": "Bases that could show the mismatch"
+   }
+  },
+  {
+   "title": "Catalogue of 185 bins",
+   "url": "https://kapk.paleogenomics.eu/mags/v3/Community.tsv",
+   "description": "Quality, taxonomy and DNA damage of the 185 unpolished bins from two assemblies. Bin numbers repeat between assemblies, so use Name as the key.",
+   "format": "tsv",
+   "bytes": 59929,
+   "sha256": "77999dd90eab5f2b8704c3f00c6726ef971efe2136b8ee2e747bfd4e9fc4ab70",
+   "rows": 185,
+   "columns": {
+    "Name": "Unique name, assembly__bin. The sequence is at mags/data/assemblies/Name.fa.gz",
+    "collection": "Assembly: 119_50 or long_unmerged",
+    "AMBER": "AMBER version",
+    "bin": "Bin number within the assembly",
+    "contigs": "Contigs",
+    "bp": "Length in bases",
+    "completeness": "CheckM2 completeness, in percent",
+    "contamination": "CheckM2 contamination, in percent",
+    "model": "CheckM2 model used",
+    "general": "Completeness from the general model",
+    "specific": "Completeness from the specific model",
+    "meets_50_10": "1 if completeness is at least 50% and contamination below 10%",
+    "meets_90_5": "1 if completeness is at least 90% and contamination below 5%",
+    "mean_coverage": "Mean coverage",
+    "gc_fraction": "GC fraction",
+    "AMBER_amplitude_5p": "Fitted damage amplitude at the 5′ end",
+    "AMBER_amplitude_3p": "Fitted damage amplitude at the 3′ end",
+    "AMBER_ct_1p": "C to T frequency at the first 5′ position",
+    "AMBER_ga_1p": "G to A frequency at the first 3′ position",
+    "AMBER_damage_class": "AMBER class. It describes read patterns and is not an age",
+    "n50": "N50 in bases",
+    "longest": "Longest contig in bases",
+    "coding_density": "Coding density",
+    "cds": "Predicted genes",
+    "taxonomy": "GTDB taxonomy",
+    "gtdb_filter": "Reason GTDB-Tk excluded the bin",
+    "gunc_pass": "GUNC result, True or False. Empty when not tested",
+    "gunc_level": "Taxonomic level of the GUNC score",
+    "gunc_css": "GUNC clade separation score",
+    "gunc_contamination_portion": "GUNC contamination portion",
+    "gunc_reference_rep_score": "GUNC reference representation score",
+    "sha256": "SHA-256 of the raw sequence file"
+   }
+  },
+  {
+   "title": "DNA damage of the 185 bins",
+   "url": "https://kapk.paleogenomics.eu/mags/v3/Bin-damage.tsv",
+   "description": "Mismatch frequency at 15 positions from each fragment end.",
+   "format": "tsv",
+   "bytes": 266977,
+   "sha256": "b78abaa68e566d8b734b7e83419f25d7c76b298e49f0dda2a0ac249f3fbe44d1",
+   "rows": 5550,
+   "columns": {
+    "Name": "Bin name, as in Community.tsv",
+    "end": "5p_CT or 3p_GA",
+    "position": "Position from the fragment end, counted from 1",
+    "eligible_bases": "Bases that could show the mismatch",
+    "mismatches": "Mismatches",
+    "frequency": "Mismatches divided by eligible bases"
+   }
+  },
+  {
+   "title": "Taxa in 22 samples",
+   "url": "https://kapk.paleogenomics.eu/meta.parquet",
+   "description": "One row per reference genome and sample (42,904), with taxonomy, damage and coverage. The Explorer calls a taxon damaged when damage is at least 0.11, significance at least 2 and n_reads at least 134, as in the paper.",
+   "format": "parquet",
+   "bytes": 6947244,
+   "sha256": "9a8636cb564b28c0d20513ac6f05379bb13a2bafe46a0fe92502f2a13cffad63",
+   "columns": {
+    "id": "Row number, joins to freq.parquet",
+    "sample": "Sample",
+    "reference": "Reference genome accession",
+    "domain … species": "GTDB taxonomy, in seven columns. class_ and order_ end with an underscore",
+    "damage": "Estimated DNA damage, 0 to 1",
+    "significance": "Damage in standard deviations from zero",
+    "n_reads": "Reads",
+    "map_*": "Maximum a posteriori fit: damage, significance, amplitude A, decay q, concentration phi and background c",
+    "breadth": "Fraction of the reference covered",
+    "breadth_exp_ratio": "Breadth divided by the breadth expected from the coverage",
+    "other columns": "Read and coverage statistics. The Help page defines the ones shown in the Explorer"
+   }
+  },
+  {
+   "title": "Damage profiles of the taxa",
+   "url": "https://kapk.paleogenomics.eu/freq.parquet",
+   "description": "One row per row of meta.parquet, with frequencies at 35 positions from each fragment end.",
+   "format": "parquet",
+   "bytes": 7874243,
+   "sha256": "c0840494488ee055dd5fafa1d935b2580e8f749a3640c5ba7d260aba314f6bfe",
+   "columns": {
+    "id": "Joins to meta.parquet",
+    "fp1 … fp35": "Observed C to T frequency, counted from the 5′ end",
+    "fm1 … fm35": "Observed G to A frequency, counted from the 3′ end",
+    "dp1 … dp35": "Fitted frequency at the 5′ end",
+    "dm1 … dm35": "Fitted frequency at the 3′ end"
+   }
+  }
+ ]
+}

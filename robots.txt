@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://kapk.paleogenomics.eu/sitemap.xml

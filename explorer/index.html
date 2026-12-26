@@ -6,8 +6,10 @@
     <title>KAPK Microbial Explorer - aDNA Damage Analysis</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Source+Sans+3:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../styles.css?v=85">
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../styles.css?v=116">
+    <link rel="stylesheet" href="plot.css?v=116">
+    <link rel="alternate" type="text/plain" href="../llms.txt" title="Guide to the data for AI agents"><link rel="alternate" type="application/json" href="../catalog.json" title="Data files and column definitions">
     <script src="https://d3js.org/d3.v7.min.js"></script>
 </head>
 <body>
@@ -42,6 +44,10 @@
                         <path d="M10 12h4" stroke-dasharray="2 2"/>
                     </svg>
                     <span>Compare Samples</span>
+                </button>
+                <button class="btn btn-compare" id="plot-btn" title="Plot the taxa of this sample">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4v16h16"/><circle cx="9.5" cy="14" r="1.8"/><circle cx="17" cy="7" r="2.6"/><circle cx="15" cy="15" r="1.2"/></svg>
+                    <span>Plot Taxa</span>
                 </button>
                 <button class="btn btn-taxa" id="compare-taxa-btn" title="Compare taxa across samples">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -216,28 +222,84 @@
         </footer>
     </div>
 
-    <!-- Compare samples overlay -->
-    <div class="compare-overlay" id="compare-overlay">
-        <div class="compare-modal">
-            <div class="compare-header">
-                <div>
-                    <h2>Compare Samples</h2>
-                    <p class="compare-subtitle" id="compare-subtitle">Comparing taxonomy distributions</p>
-                </div>
-                <button class="compare-close" id="compare-close">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-                </button>
+    <!-- Plot window -->
+    <dialog id="plot-window" aria-label="Plot of the taxa">
+        <div class="plot-frame">
+            <header class="plot-head">
+                <label class="plot-sample">Sample <select id="plot-sample"></select></label>
+                <span id="plot-count" class="plot-count"></span>
+                <label class="plot-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="plot-find" type="search" placeholder="Find a taxon" aria-label="Find a taxon" autocomplete="off"><output id="plot-found"></output></label>
+                <button type="button" id="plot-close" class="icon" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+            </header>
+            <div class="plot-keys">
+                <label>Colour <select id="plot-color"></select></label>
+                <div id="plot-key"></div>
+                <button type="button" id="plot-status" aria-pressed="true" title="Show or hide the taxa that are not damaged. A taxon counts as damaged with at least 11% damage, a significance of at least 2 and at least 134 reads."><i></i>Not damaged</button>
+                <div class="plot-size"><label>Size <select id="plot-size"></select></label><div id="plot-sizes"></div></div>
             </div>
-            <div class="compare-body">
-                <div class="compare-sunburst-grid" id="compare-sunburst-grid">
-                    <!-- Sunbursts will be rendered here -->
-                </div>
-                <div class="compare-filter-info" id="compare-filter-info">
-                    <span>Click on any segment to filter all views</span>
-                </div>
+            <div id="plot-area">
+                <svg id="plot-svg" tabindex="0" role="img" aria-label="Plot of the taxa. The left and right arrow keys go through them."></svg>
+                <select id="plot-y" aria-label="Vertical axis"></select>
+                <select id="plot-x" aria-label="Horizontal axis"></select>
+                <button type="button" id="plot-reset" hidden>Reset zoom</button>
+                <p id="plot-empty" hidden>No taxa match the current filters.</p>
+                <div id="plot-tip" class="tip" hidden></div>
             </div>
+            <section id="plot-taxon" aria-label="Selected taxon" aria-live="polite">
+                <div class="taxon-who">
+                    <h2 id="taxon-name"></h2>
+                    <p id="taxon-line"></p>
+                    <p id="taxon-status"></p>
+                    <div class="taxon-steps"><button type="button" id="taxon-previous" aria-label="Previous taxon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 5-7 7 7 7"/></svg></button><button type="button" id="taxon-next" aria-label="Next taxon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 5 7 7-7 7"/></svg></button></div>
+                </div>
+                <div class="taxon-values"><div id="taxon-stats"></div><p>Shaded: all taxa in the sample. Line: this taxon.</p></div>
+                <svg class="damage-curve" id="taxon-curve" role="img" aria-label="Damage at both ends of the reads: observed frequencies as points, fitted model as a line"></svg>
+            </section>
         </div>
-    </div>
+    </dialog>
+
+    <!-- Compare taxa: ticked taxa side by side, or one taxon in every sample -->
+    <dialog id="taxa-window" aria-labelledby="taxa-title">
+        <header class="plot-head">
+            <button type="button" class="icon" id="taxa-back" aria-label="Back to the compared taxa" title="Back to the compared taxa" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 5-7 7 7 7"/></svg></button>
+            <h2 id="taxa-title" tabindex="-1" autofocus>Compare taxa</h2>
+            <span id="taxa-count" class="plot-count" aria-live="polite"></span>
+            <div class="taxa-tools">
+                <button type="button" class="quiet" id="taxa-clear">Clear</button>
+                <button type="button" class="quiet" id="taxa-export">Export CSV</button>
+                <div id="taxa-add"><label class="plot-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="taxa-find" type="search" autocomplete="off" aria-label="Add a taxon"></label><div id="taxa-hits" hidden></div></div>
+            </div>
+            <button type="button" class="icon" id="taxa-close" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+        </header>
+        <div id="taxa-empty"><p id="taxa-empty-text"></p><button type="button" class="quiet" id="taxa-start">Add the most abundant damaged taxa of five families</button></div>
+        <div id="taxa-curves"><svg id="taxa-svg" role="img" aria-label="Damage at both ends of the reads of the compared taxa: fitted models as lines, observed frequencies as points"></svg><div id="taxa-tip" class="tip" hidden></div></div>
+        <div class="taxa-table"><table>
+            <thead><tr id="taxa-head"><th id="taxa-first" scope="col">Taxon</th></tr></thead>
+            <tbody id="taxa-rows"></tbody>
+            <tfoot><tr id="taxa-scale"><th scope="row">Scale</th><td class="acts"></td></tr></tfoot>
+        </table></div>
+        <p class="taxa-note">Shaded: all taxa in the sample. Line: this taxon. Open circle: not damaged.</p>
+    </dialog>
+
+    <!-- Compare samples: the taxonomy of each ticked sample above, its most damaged taxa below -->
+    <dialog id="samples-window" aria-labelledby="samples-title">
+        <header class="plot-head">
+            <h2 id="samples-title" tabindex="-1" autofocus>Compare samples</h2>
+            <span id="samples-count" class="plot-count"></span>
+            <div class="samples-tools">
+                <button type="button" class="quiet" id="samples-clear" aria-label="Clear the filter" title="Clear the filter" hidden><span id="samples-clear-name"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+                <div id="samples-show" role="group" aria-label="Taxa to list">
+                    <button type="button" data-filter="all" aria-pressed="true">All</button>
+                    <button type="button" data-filter="shared" aria-pressed="false">Shared <span id="shared-count">0</span></button>
+                    <button type="button" data-filter="unique" aria-pressed="false">Unique <span id="unique-count">0</span></button>
+                </div>
+            </div>
+            <button type="button" class="icon" id="samples-close" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+        </header>
+        <p id="samples-empty">Tick samples in the list on the left to compare them.</p>
+        <div id="samples-grid"></div>
+        <p class="taxa-note samples-note"><i class="bac"></i>Bacteria <i class="arc"></i>Archaea <span>Rings: domain to species, sized by reads. Click a ring to filter.</span> <i class="shared"></i><span class="shared-text">Found in more than one of these samples</span></p>
+    </dialog>
 
     <!-- Command palette -->
     <div class="command-overlay" id="command-overlay">
@@ -258,6 +320,6 @@
         </div>
     </div>
 
-    <script type="module" src="../js/app.js?v=83"></script>
+    <script type="module" src="../js/app.js?v=116"></script>
 </body>
 </html>
